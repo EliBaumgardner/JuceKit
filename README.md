@@ -2,7 +2,7 @@
 
 # JuceLoader
 
-**Build a JUCE plugin and hear it in your DAW, with one command.**
+**Build a JUCE plugin and hear it in your DAW, with a ergonomic command.**
 
 `run-plugin` builds a JUCE plugin project with CMake, then opens the result: the plugin in Ableton Live on your dev set or a new empty session, or the project's standalone app. Inside a project folder, plain `run-plugin` is usually all you type.
 
