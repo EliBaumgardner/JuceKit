@@ -1,6 +1,6 @@
 # Adding a DAW
 
-A DAW adapter tells JuceLoader how to drive one DAW: find it, quit it, open it, read its session files, and get a plugin loaded onto a track. Everything else (the words, the plan, the build, the record of launches) is shared, so supporting another DAW means writing one adapter and registering it. The [architecture overview](Architecture.md) shows where adapters sit in a run.
+A DAW adapter tells JuceLoader how to drive one DAW: find it, quit it, open it, and read and edit its session files. Everything else (the words, the plan, the build, the record of launches) is shared, so supporting another DAW means writing one adapter and registering it. The [architecture overview](Architecture.md) shows where adapters sit in a run.
 
 ## The interface
 
@@ -15,36 +15,35 @@ An adapter is a subclass of `juceloader.daws.base.Daw`.
 | `title` | the name printed to the user | `"Ableton Live"` |
 | `session_extensions` | the suffixes of its session files, used to pick the DAW from a dev set | `(".als",)` |
 | `formats` | the plugin formats it loads, from `formats.PLUGIN_FORMATS` | `("vst3", "au")` |
+| `editable_formats` | the formats whose session entries the adapter can rewrite or add | `("vst3",)` |
+| `checked_formats` | the formats whose loading the adapter can confirm after opening the DAW | `("vst3",)` |
+
+For a DAW that is an ordinary macOS application, `MacDaw` also takes the attributes listed under [The macOS base class](#the-macos-base-class).
 
 **Methods**, in the order a run calls them
 
 | Method | Does |
 |---|---|
 | `find_app()` | Returns the newest installed copy of the app, or None. Find it by what it is (a bundle id, a known name pattern) rather than a fixed path, so any edition in any folder works. |
-| `integration_present()` | Says whether the part that loads plugins on request has ever been installed, current or not. A run that has to install it for the first time doesn't wait for a reply, because the user hasn't been able to turn it on yet. |
-| `integration_installed()` | Says whether that part is in place and current. |
-| `install_integration()` | Puts it in place and returns the lines to print, including any step the user must take once inside the DAW. |
-| `is_running()`, `quit(timeout)` | Asks the DAW to quit the way the user would, so its own save dialog appears, and waits. Returns False if it is still open after `timeout` seconds, which stops the run before anything is built. |
-| `plugin_formats_in_session(session, plugin_name)` | Reads a session file without the DAW and returns the formats of the named plugin it holds, as format names. |
-| `request_load(plugin_name, fmt)` | Arranges for a new track with the plugin in that format to be added once the DAW has opened its session. Returns an id for the request. |
+| `is_running()`, `quit(timeout)` | Asks the DAW to quit the way the user would, answers its save dialog with Don't Save when one appears (a dev set is a fresh start each run), and waits. `MacDaw` implements both for any application with a bundle id. Returns False if it is still open after `timeout` seconds, which stops the run before anything is built. |
+| `plugin_formats_in_session(session, plugin_name, codes)` | Reads a session file without the DAW and returns a `SessionHolding`: `loadable`, the formats of the named plugin it holds that the build can load; `stale`, formats found by name but saved under other manufacturer and plugin codes than `codes`, with the codes they were saved with; and `expected`, the `codes` it was given. `codes` is a `PluginCodes` read from the build folder, or None when it records none, in which case every instance found by name is loadable. A format whose saved identity the adapter cannot read is matched by name. |
+| `install_plugin(session, plugin_name, codes, fmt)` | Edits the session file, which the DAW does not have open, so it holds an instance of the plugin that loads with `codes`: it rewrites the saved identity of the instances it has, or adds one. Returns a line saying what changed. Writes the file all at once. Raises `LoaderError` when it cannot, and leaves the file alone. The caller keeps a copy of the file first. |
+| `watch_load()` | Called just before `open`, for a format in `checked_formats`. Returns a mark of where the DAW's log stands, so `confirm_load` reads only what the DAW writes afterwards. |
 | `open(session)` | Starts the DAW on `session`, or on a new empty session when it is None. |
-| `wait_for_reply(request_id, timeout)` | Waits for the outcome of the request and returns it as a dict with at least `status` (`"loaded"`, `"not-found"` or `"error"`) and `message`, or None on timeout. |
+| `confirm_load(watch, plugin_name, codes, timeout)` | Waits up to `timeout` seconds for the DAW to say whether it loaded the plugin. Returns a `LoadVerdict(loaded, text)`, or None when it said neither. A failed verdict makes the run exit with status 1. |
 
-`request_load` is called before `open`, so an adapter whose DAW takes the request at launch (a script passed on the command line, say) can keep it and use it in `open`.
+## The macOS base class
+
+Most DAWs are ordinary macOS applications, and `juceloader.daws.macapp.MacDaw` implements `find_app`, `is_running`, `quit` and `open` for them. A subclass sets `bundle_id`, `app_glob` (the pattern of its app folders), `app_env` (the environment variable that names a particular copy) and, if its Don't Save button has another shortcut than Command-D, `dont_save_key` and `dont_save_command`. `MacDaw` leaves sessions unread and unedited, so a run opens the session and says the plugin is to be added by hand; `daws/logic.py` and `daws/reaper.py` are complete adapters of that kind. `Ableton` adds session reading, editing and log checking.
 
 ## Registering it
 
 Add the class to `ADAPTERS` in `juceloader/daws/__init__.py`. Its name and aliases then work on the command line, `run-plugin init --daw` accepts it, `daws.installed()` offers it when it is the only DAW on the machine, and its session files decide the DAW for a dev set. Add it to the `daws` page in `juceloader/help.py` and to the README's limitations.
 
-## Loading a plugin, by DAW
+## Loading a plugin
 
-How `request_load` works is the part that differs most between DAWs.
-
-- **Ableton Live** can't be told from outside, so its adapter installs a control-surface script into Live's User Library and leaves it a request file. See section 4 of the architecture overview.
-- **Reaper** can run a Lua script given on its command line, and its scripting API can add a track and load a plugin by name, so `request_load` can write the script and `open` can pass it.
-- **Bitwig Studio** loads controller extensions, whose API can insert a VST3 device by id.
-- **Logic Pro** loads only Audio Units and offers little to script. An adapter would open a template project saved once by hand.
+An adapter does not talk to a running DAW, and nothing is installed in it. A run quits the DAW, builds, calls `install_plugin` when `plugin_formats_in_session` shows the set's plugin stale or missing, and only then opens the DAW. A DAW whose session files cannot be edited leaves `editable_formats` empty, and a run then opens the set and says the plugin has to be added by hand. A DAW with no log to read leaves `checked_formats` empty, and a run then ends when the DAW has been opened.
 
 ## Testing it
 
-Keep the parts that need the DAW thin, and test the rest. Reading a session file is the part most worth a test: write a small session file in the format the DAW saves (see `make_live_set` in `tests/support.py`) and check that `plugin_formats_in_session` finds each format and ignores other plugins.
+Keep the parts that need the DAW thin, and test the rest. Reading a session file is the part most worth a test: write a small session file in the format the DAW saves (see `make_live_set` in `tests/support.py`) and check that `plugin_formats_in_session` finds each format and ignores other plugins, and that `install_plugin` leaves a set in which `plugin_formats_in_session` reports the plugin loadable. See `tests/test_ableton_edit.py`. The quit and the finding of an app are shared, and `tests/test_appctl.py` tests them against scripted commands, so a `MacDaw` subclass needs a test only for what it sets itself.

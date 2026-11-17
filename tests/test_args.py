@@ -89,12 +89,31 @@ class Commands(unittest.TestCase):
         self.assertIsNone(request.project)
         self.assertEqual(args.parse(["set", "Dev.als", "kitcat"]).project, "kitcat")
 
+    def test_set_restore_is_just_a_file_name_now(self):
+        request = args.parse(["set", "restore"])
+        self.assertEqual(request.command, "set")
+        self.assertEqual(request.set_path, "restore")
+
     def test_set_none_clears_the_dev_set(self):
         self.assertEqual(args.parse(["set", "none"]).set_path, "")
 
     def test_set_without_a_file_is_a_usage_error(self):
         with self.assertRaises(UsageError):
             args.parse(["set"])
+
+    def test_quit_with_no_word_means_every_daw(self):
+        request = args.parse(["quit"])
+        self.assertEqual(request.command, "quit")
+        self.assertIsNone(request.daw)
+
+    def test_quit_takes_one_daw_in_any_case(self):
+        self.assertEqual(args.parse(["quit", "Live"]).daw, "ableton")
+
+    def test_quit_rejects_an_unknown_daw_and_extra_words(self):
+        with self.assertRaises(UsageError):
+            args.parse(["quit", "garageband"])
+        with self.assertRaises(UsageError):
+            args.parse(["quit", "live", "ableton"])
 
 
 if __name__ == "__main__":

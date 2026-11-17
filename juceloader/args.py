@@ -22,6 +22,28 @@ class Request:
     build: bool = True
 
 
+def _parse_quit(words: list[str]) -> Request:
+    """Parse the words after quit: one DAW, or standalone and optionally the project whose standalone app to close."""
+    req = Request(command="quit")
+    for word in words:
+        if formats.resolve_format(word.lower()) == "standalone":
+            req.format = "standalone"
+        elif daws.resolve_daw(word.lower()) is not None:
+            if req.daw is not None:
+                raise UsageError(f"quit takes one DAW, not '{req.daw}' and '{word}'")
+            req.daw = daws.resolve_daw(word.lower())
+        elif req.project is None:
+            req.project = word
+        else:
+            raise UsageError(f"conflicting projects: '{req.project}' and '{word}'")
+    if req.format == "standalone" and req.daw is not None:
+        raise UsageError("quit takes a DAW or standalone, not both")
+    if req.format is None and req.project is not None:
+        known = ", ".join(sorted(daws.ADAPTERS.keys()))
+        raise UsageError(f"unknown DAW '{req.project}'; known DAWs: {known} (or 'standalone [project]')")
+    return req
+
+
 def parse(words: list[str]) -> Request:
     """Parse command-line argument words into a Request."""
     if not words:
@@ -61,13 +83,16 @@ def parse(words: list[str]) -> Request:
                 raise UsageError(f"unrecognised option '{arg}'")
         return req
 
+    if first == "quit":
+        return _parse_quit(words[1:])
+
     if first == "set":
         if len(words) < 2:
             raise UsageError("missing session file for set")
-        val = "" if words[1].lower() == "none" else words[1]
         proj = words[2] if len(words) > 2 else None
         if len(words) > 3:
             raise UsageError("too many arguments for set")
+        val = "" if words[1].lower() == "none" else words[1]
         return Request(command="set", set_path=val, project=proj)
 
     if first in ("run", "show"):

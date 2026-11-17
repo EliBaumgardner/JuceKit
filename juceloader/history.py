@@ -2,6 +2,7 @@
 
 import datetime
 import os
+import shutil
 from pathlib import Path
 from typing import Optional
 
@@ -24,6 +25,16 @@ def record(root: Path, daw: str, fmt: str) -> None:
     line = f"{timestamp}\t{root.resolve()}\t{daw}\t{fmt}\n"
     with open(tsv_path, "a", encoding="utf-8") as handle:
         handle.write(line)
+
+
+def backup_session(root: Path, session: Path) -> Path:
+    """Copy a session file into the state folder's backups, named for the project and the time, and return the copy."""
+    backup_dir = _state_dir() / "backups"
+    backup_dir.mkdir(parents=True, exist_ok=True)
+    stamp = datetime.datetime.now().strftime("%Y%m%d-%H%M%S")
+    copy_path = backup_dir / f"{root.name}-{stamp}{session.suffix}"
+    shutil.copy2(session, copy_path)
+    return copy_path
 
 
 def most_used_daw(root: Path) -> Optional[str]:

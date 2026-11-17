@@ -34,20 +34,39 @@ def make_project(parent, folder, target, product, formats, build_folder="cmake-b
     return root
 
 
+def signed_word(value):
+    """Return an unsigned 32-bit value the way Live writes it, as a signed integer."""
+    if value >= 2 ** 31:
+        return value - 2 ** 32
+    return value
+
+
+def class_id_xml(manufacturer, plugin):
+    """Write the Uid element Live saves for a VST3 device: JUCE's two fixed words, then the two codes."""
+    words = (0xABCDEF01, 0x9182FAEB, manufacturer, plugin)
+    fields = "".join("<Fields." + str(index) + " Value=\"" + str(signed_word(word)) + "\" />" for index, word in enumerate(words))
+    return "<Uid>" + fields + "</Uid>"
+
+
 def make_live_set(path, plugins):
-    """Write a gzipped Ableton Live set whose devices are the given (info tag, plugin name) pairs."""
+    """Write a gzipped Ableton Live set whose devices are (info tag, plugin name) pairs, each optionally followed by (manufacturer, plugin) codes."""
     devices = []
-    for tag, name in plugins:
+    for item in plugins:
+        tag, name = item[0], item[1]
         name_tag = "PlugName" if tag == "VstPluginInfo" else "Name"
+        uid = ""
+        if len(item) > 2:
+            uid = class_id_xml(item[2][0], item[2][1])
         devices.append(
             "<PluginDevice Id=\"0\"><PluginDesc><" + tag + " Id=\"0\">"
             "<Preset><Vst3Preset Id=\"0\"><Name Value=\"\" /></Vst3Preset></Preset>"
             "<" + name_tag + " Value=\"" + name + "\" />"
+            + uid +
             "</" + tag + "></PluginDesc></PluginDevice>"
         )
     document = (
         "<?xml version=\"1.0\" encoding=\"UTF-8\"?>"
-        "<Ableton><LiveSet><Tracks><MidiTrack Id=\"0\"><DeviceChain><Devices>"
+        "<Ableton><LiveSet><NextPointeeId Value=\"100\" /><Tracks><MidiTrack Id=\"0\"><DeviceChain><Devices>"
         + "".join(devices)
         + "</Devices></DeviceChain></MidiTrack></Tracks></LiveSet></Ableton>"
     )

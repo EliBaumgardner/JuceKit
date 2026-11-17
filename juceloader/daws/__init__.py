@@ -5,9 +5,13 @@ from typing import Optional
 
 from juceloader.daws.ableton import Ableton
 from juceloader.daws.base import Daw
+from juceloader.daws.logic import Logic
+from juceloader.daws.reaper import Reaper
 
 ADAPTERS: dict[str, type] = {
     "ableton": Ableton,
+    "logic": Logic,
+    "reaper": Reaper,
 }
 
 

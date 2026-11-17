@@ -1,5 +1,7 @@
 """Project structure, build directory discovery, plugin detection and format selection."""
 
+import json
+import re
 import subprocess
 from dataclasses import dataclass
 from pathlib import Path
@@ -94,6 +96,29 @@ class Plugin:
     formats: set[str]
 
 
+@dataclass(frozen=True)
+class PluginCodes:
+    """The manufacturer code and plugin code JUCE builds a plugin's identity from."""
+
+    manufacturer: int
+    plugin: int
+
+    def text(self) -> str:
+        """Return the two codes as the four-character words they were given as, or as hex when they are not text."""
+        words = []
+        for code in (self.manufacturer, self.plugin):
+            raw = code.to_bytes(4, "big")
+            if all(32 <= byte < 127 for byte in raw):
+                words.append(raw.decode("ascii"))
+            else:
+                words.append(f"0x{code:08x}")
+        return "/".join(words)
+
+
+MANUFACTURER_DEFINE = re.compile(r"JucePlugin_ManufacturerCode=(0[xX][0-9a-fA-F]+|[0-9]+)")
+PLUGIN_DEFINE = re.compile(r"JucePlugin_PluginCode=(0[xX][0-9a-fA-F]+|[0-9]+)")
+
+
 def targets_from_cmake(build_dir: Path) -> dict[str, set[str]]:
     """Query CMake for available targets matching plugin format suffixes."""
     suffix_map = {fmt_spec.target_suffix: name for name, fmt_spec in formats.FORMATS.items()}
@@ -168,6 +193,73 @@ def find_plugins(build_dir: Path) -> list[Plugin]:
             )
 
     return plugins
+
+
+def _codes_in(text: str) -> Optional[PluginCodes]:
+    """Read the two JUCE plugin code defines out of a compiler command or a defines line."""
+    manufacturer = MANUFACTURER_DEFINE.search(text)
+    plugin = PLUGIN_DEFINE.search(text)
+    if manufacturer is None or plugin is None:
+        return None
+    values = []
+    for match in (manufacturer, plugin):
+        digits = match.group(1)
+        if digits.lower().startswith("0x"):
+            values.append(int(digits, 16))
+        else:
+            values.append(int(digits, 10))
+    return PluginCodes(manufacturer=values[0], plugin=values[1])
+
+
+def _codes_from_compile_commands(build_dir: Path, target: str) -> Optional[PluginCodes]:
+    """Read the codes from the target's entries in compile_commands.json."""
+    try:
+        entries = json.loads((build_dir / "compile_commands.json").read_text())
+    except (OSError, ValueError):
+        return None
+    prefix = f"CMakeFiles/{target}.dir/"
+    for entry in entries:
+        if str(entry.get("output", "")).startswith(prefix):
+            codes = _codes_in(str(entry.get("command", "")))
+            if codes is not None:
+                return codes
+    return None
+
+
+def _codes_from_ninja(build_dir: Path, target: str) -> Optional[PluginCodes]:
+    """Read the codes from the DEFINES of the target's compile statements in build.ninja."""
+    try:
+        lines = (build_dir / "build.ninja").read_text().splitlines()
+    except OSError:
+        return None
+    prefix = f"build CMakeFiles/{target}.dir/"
+    inside = False
+    for line in lines:
+        if line.startswith("build "):
+            inside = line.startswith(prefix)
+        elif inside and line.lstrip().startswith("DEFINES ="):
+            codes = _codes_in(line)
+            if codes is not None:
+                return codes
+    return None
+
+
+def _codes_from_flags(build_dir: Path, target: str) -> Optional[PluginCodes]:
+    """Read the codes from the target's flags.make, which Makefile generators write."""
+    try:
+        text = (build_dir / "CMakeFiles" / f"{target}.dir" / "flags.make").read_text()
+    except OSError:
+        return None
+    return _codes_in(text)
+
+
+def read_codes(build_dir: Path, target: str) -> Optional[PluginCodes]:
+    """Return the manufacturer and plugin codes the build folder configures for a plugin target, or None when it records none."""
+    for reader in (_codes_from_compile_commands, _codes_from_ninja, _codes_from_flags):
+        codes = reader(build_dir, target)
+        if codes is not None:
+            return codes
+    return None
 
 
 def choose_format(available: set[str], requested: Optional[str]) -> str:

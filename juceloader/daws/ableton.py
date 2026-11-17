@@ -1,30 +1,60 @@
 """Ableton Live DAW adapter and session format inspection."""
 
 import gzip
-import json
 import os
-import plistlib
-import subprocess
+import re
+import tempfile
 import time
-import uuid
 import xml.etree.ElementTree as ET
 from pathlib import Path
 from typing import Optional
+from xml.sax.saxutils import escape
 
-from juceloader.daws.base import Daw
+from juceloader.daws.base import LoadVerdict, SessionHolding
+from juceloader.daws.macapp import MacDaw
 from juceloader.errors import LoaderError
+from juceloader.project import PluginCodes
 
-BUNDLE_ID = "com.ableton.live"
+PREFERENCES_ENV = "JUCELOADER_ABLETON_PREFERENCES"
+LOG_GLOB = "Live */Log.txt"
+LOADED_LINE = re.compile(r"VST3: plugin processor successfully loaded: .*?'(?P<name>[^']*)'.*?\(cid: \{(?P<cid>[0-9A-Fa-f-]+)\}\)")
+DEVICE_TEMPLATE = Path(__file__).with_name("ableton_vst3_device.xml")
+JUCE_CLASS_ID_WORDS = (0xABCDEF01, 0x9182FAEB)
+
+DEVICE_BLOCK = re.compile(r"<PluginDevice\b.*?</PluginDevice>", re.S)
+VST3_INFO_BLOCK = re.compile(r"<Vst3PluginInfo\b.*?</Vst3PluginInfo>", re.S)
+VST3_INFO_NAME = re.compile(r'</Preset>\s*<Name Value="([^"]*)"')
+UID_CODE_FIELD = re.compile(r'(<Fields\.([23]) Value=")-?\d+(")')
+BRANCH_DEVICE_ID = re.compile(r"(device:vst3:[a-z-]+:)[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}")
+NEXT_POINTEE_ID = re.compile(r'<NextPointeeId Value="(\d+)"')
+FIRST_DEVICE_CHAIN = re.compile(r"<DeviceChain>\s*<Devices\s*(/>|>)")
 
 
-def plugin_formats_in_session(path: Path, plugin_name: str) -> set[str]:
-    """Inspect a Live set file and return the formats of the named plugin it contains."""
+def _saved_codes(info: ET.Element) -> Optional[PluginCodes]:
+    """Read the manufacturer and plugin codes from the class id a VST3 device was saved with."""
+    uid = info.find("Uid")
+    if uid is None:
+        return None
+    words = []
+    for name in ("Fields.2", "Fields.3"):
+        field = uid.find(name)
+        if field is None:
+            return None
+        try:
+            words.append(int(field.attrib.get("Value", "")) & 0xFFFFFFFF)
+        except ValueError:
+            return None
+    return PluginCodes(manufacturer=words[0], plugin=words[1])
+
+
+def plugin_formats_in_session(path: Path, plugin_name: str, codes: Optional[PluginCodes]) -> SessionHolding:
+    """Inspect a Live set file and return what it holds of the named plugin, telling VST3 devices saved under another identity apart."""
     try:
         source = gzip.open(path, "rb")
     except Exception as err:
         raise LoaderError(f"cannot open Live set {path}: {err}")
 
-    found: set[str] = set()
+    holding = SessionHolding(expected=codes)
     table = {
         "Vst3PluginInfo": ("Name", "vst3"),
         "AuPluginInfo": ("Name", "au"),
@@ -41,50 +71,163 @@ def plugin_formats_in_session(path: Path, plugin_name: str) -> set[str]:
                         for sub in child:
                             if sub.tag == tag_name:
                                 if sub.attrib.get("Value", "").lower() == target_name:
-                                    found.add(fmt)
+                                    saved = None
+                                    if fmt == "vst3":
+                                        saved = _saved_codes(child)
+                                    if codes is None or saved is None or saved == codes:
+                                        holding.loadable.add(fmt)
+                                    else:
+                                        holding.stale[fmt] = saved
                 elem.clear()
     except Exception as err:
         raise LoaderError(f"cannot parse Live set {path}: {err}")
     finally:
         source.close()
 
-    return found
+    return holding
 
 
-def _parse_version(version_str: str) -> tuple[int, ...]:
-    """Convert a dotted version string into a tuple of integers."""
-    parts = []
-    for part in version_str.split("."):
-        digits = "".join(ch for ch in part if ch.isdigit())
-        parts.append(int(digits) if digits else 0)
-    return tuple(parts)
+def _class_id_words(codes: PluginCodes) -> tuple[int, int, int, int]:
+    """The four words of the VST3 class id JUCE builds from a plugin's manufacturer and plugin codes."""
+    return (*JUCE_CLASS_ID_WORDS, codes.manufacturer, codes.plugin)
 
 
-def _exchange_folder() -> Path:
-    """Return the folder used to exchange requests and replies with Live."""
-    if os.environ.get("JUCELOADER_EXCHANGE_DIR"):
-        return Path(os.environ["JUCELOADER_EXCHANGE_DIR"])
-    return Path.home() / "Library" / "Application Support" / "JuceLoader" / "ableton"
+def _signed(word: int) -> int:
+    """A 32-bit word the way Live writes it, as a signed integer."""
+    return word - 2 ** 32 if word >= 2 ** 31 else word
 
 
-def _user_library_folder() -> Path:
-    """Return the Ableton Live User Library folder."""
-    if os.environ.get("JUCELOADER_ABLETON_USER_LIBRARY"):
-        return Path(os.environ["JUCELOADER_ABLETON_USER_LIBRARY"])
-    return Path.home() / "Music" / "Ableton" / "User Library"
+def _guid(words: tuple[int, int, int, int]) -> str:
+    """The class id as the dashed hexadecimal string Live keeps in a device's browser id."""
+    digits = "".join(f"{word:08x}" for word in words)
+    return f"{digits[:8]}-{digits[8:12]}-{digits[12:16]}-{digits[16:20]}-{digits[20:]}"
 
 
-def _script_source() -> Path:
-    """Return the path to the bundled JuceLoader remote script source file."""
-    return Path(__file__).resolve().parent.parent.parent / "integrations" / "ableton" / "JuceLoader" / "__init__.py"
+def _read_set(path: Path) -> str:
+    """The text of a Live set file."""
+    try:
+        with gzip.open(path, "rb") as handle:
+            return handle.read().decode("utf-8")
+    except Exception as err:
+        raise LoaderError(f"cannot read Live set {path}: {err}")
 
 
-def _script_target() -> Path:
-    """Return the destination path for the JuceLoader remote script in User Library."""
-    return _user_library_folder() / "Remote Scripts" / "JuceLoader" / "__init__.py"
+def _write_set(path: Path, text: str) -> None:
+    """Replace a Live set file with new text, all at once so an interrupted write cannot leave half a set."""
+    handle, temporary = tempfile.mkstemp(dir=path.parent, suffix=".als.tmp")
+    os.close(handle)
+    try:
+        with gzip.open(temporary, "wb") as out:
+            out.write(text.encode("utf-8"))
+        os.replace(temporary, path)
+    except Exception as err:
+        Path(temporary).unlink(missing_ok=True)
+        raise LoaderError(f"cannot write Live set {path}: {err}")
 
 
-class Ableton(Daw):
+def retarget_vst3(text: str, plugin_name: str, codes: PluginCodes) -> tuple[str, int]:
+    """Give every VST3 device in a set's text that is named plugin_name the class id of codes; returns the new text and how many devices changed."""
+    words = _class_id_words(codes)
+    guid = _guid(words)
+    changed = 0
+
+    def fix_device(match: re.Match) -> str:
+        nonlocal changed
+        block = match.group(0)
+        info = VST3_INFO_BLOCK.search(block)
+        if info is None:
+            return block
+        named = VST3_INFO_NAME.search(info.group(0))
+        if named is None or named.group(1).lower() != plugin_name.lower():
+            return block
+        info_text = UID_CODE_FIELD.sub(lambda f: f.group(1) + str(_signed(words[int(f.group(2))])) + f.group(3), info.group(0))
+        fixed = block[: info.start()] + info_text + block[info.end():]
+        fixed = BRANCH_DEVICE_ID.sub(lambda b: b.group(1) + guid, fixed)
+        if fixed != block:
+            changed += 1
+        return fixed
+
+    return DEVICE_BLOCK.sub(fix_device, text), changed
+
+
+def add_vst3(text: str, plugin_name: str, codes: PluginCodes) -> str:
+    """Put a new instance of the plugin at the start of the first MIDI track's devices, with fresh ids."""
+    track = re.search(r"<MidiTrack\b", text)
+    chain = FIRST_DEVICE_CHAIN.search(text, track.end()) if track else None
+    if chain is None:
+        raise LoaderError(f"the dev set has no MIDI track to put {plugin_name} on; add the plugin to a track yourself and save the set")
+    pointee = NEXT_POINTEE_ID.search(text)
+    if pointee is None:
+        raise LoaderError("this Live set has no NextPointeeId, so a device cannot be added to it safely")
+
+    words = _class_id_words(codes)
+    template = DEVICE_TEMPLATE.read_text(encoding="utf-8").rstrip("\n")
+    first_pointee = int(pointee.group(1))
+    slots = sorted({int(n) for n in re.findall(r"@P(\d+)@", template)})
+    device = template
+    for slot in slots:
+        device = device.replace(f"@P{slot}@", str(first_pointee + slot))
+    for index, word in enumerate(words):
+        device = device.replace(f"@F{index}@", str(_signed(word)))
+    device = device.replace("@GUID@", _guid(words)).replace("@NAME@", escape(plugin_name, {'"': "&quot;"}))
+
+    devices_at = text.index("<Devices", chain.start())
+    line_start = text.rfind("\n", 0, devices_at) + 1
+    indent = text[line_start:devices_at] if not text[line_start:devices_at].strip() else ""
+    child_indent = indent + "\t"
+    existing = []
+    if chain.group(1) == ">":
+        end = re.compile(r"\n" + re.escape(indent) + r"</Devices>").search(text, chain.end())
+        if end is not None:
+            existing = [int(n) for n in re.findall(r"^" + re.escape(child_indent) + r'<\w+ Id="(\d+)"', text[chain.end(): end.start()], re.M)]
+    device = device.replace("@DEVICE_ID@", str(max(existing) + 1 if existing else 0))
+    block = "\n".join((child_indent + line) if line else line for line in device.split("\n"))
+
+    if chain.group(1) == "/>":
+        text = text[:devices_at] + f"<Devices>\n{block}\n{indent}</Devices>" + text[chain.end():]
+    else:
+        text = text[: chain.end()] + "\n" + block + text[chain.end():]
+    return text[: pointee.start()] + f'<NextPointeeId Value="{first_pointee + len(slots)}"' + text[pointee.end():]
+
+
+def _preferences_dir() -> Path:
+    """The folder holding one Live Log.txt per installed version."""
+    override = os.environ.get(PREFERENCES_ENV)
+    return Path(override) if override else Path.home() / "Library" / "Preferences" / "Ableton"
+
+
+def live_log_sizes() -> dict[Path, int]:
+    """The size of every Live log, so a later read can take only what Live wrote since."""
+    return {path: path.stat().st_size for path in _preferences_dir().glob(LOG_GLOB)}
+
+
+def live_log_since(sizes: dict[Path, int]) -> str:
+    """The text Live has appended to its logs since the sizes in `sizes` were taken."""
+    text = ""
+    for path in _preferences_dir().glob(LOG_GLOB):
+        with open(path, "rb") as handle:
+            handle.seek(sizes.get(path, 0))
+            text += handle.read().decode("utf-8", "replace")
+    return text
+
+
+def load_verdict(text: str, plugin_name: str, codes: Optional[PluginCodes]) -> Optional[LoadVerdict]:
+    """Read lines Live wrote after launch: whether it restored the plugin, and with the class id of `codes`; None while it has said neither."""
+    failed = re.search(r"error: VST3: Restore \d+ failed: " + re.escape(plugin_name), text)
+    if failed:
+        return LoadVerdict(False, f"Live could not restore {plugin_name} ({failed.group(0)})")
+    wanted = _guid(_class_id_words(codes)) if codes is not None else None
+    loaded = [m.group("cid") for m in LOADED_LINE.finditer(text) if m.group("name") == plugin_name]
+    if any(wanted is None or cid.lower() == wanted for cid in loaded):
+        if f"VST3: Restored: {plugin_name}" in text or f"VST3: Created: {plugin_name}" in text:
+            return LoadVerdict(True, f"Live loaded {plugin_name}" + (f" ({codes.text()})" if codes is not None else ""))
+        return None
+    if loaded:
+        return LoadVerdict(False, f"Live loaded {plugin_name} with class id {loaded[-1].upper()}, not the build's {wanted.upper()}")
+    return None
+
+
+class Ableton(MacDaw):
     """DAW adapter for Ableton Live."""
 
     name = "ableton"
@@ -92,170 +235,39 @@ class Ableton(Daw):
     title = "Ableton Live"
     session_extensions = (".als",)
     formats = ("vst3", "au")
+    editable_formats = ("vst3",)
+    checked_formats = ("vst3",)
+    bundle_id = "com.ableton.live"
+    app_glob = "Ableton Live*.app"
+    app_env = "JUCELOADER_ABLETON_APP"
 
-    def plugin_formats_in_session(self, session: Path, plugin_name: str) -> set[str]:
-        """Return the formats of the named plugin already present in the session."""
-        return plugin_formats_in_session(session, plugin_name)
+    def watch_load(self) -> dict[Path, int]:
+        """Note where Live's logs end, before Live is opened."""
+        return live_log_sizes()
 
-    def find_app(self) -> Optional[Path]:
-        """Locate the newest installed copy of Ableton Live."""
-        if os.environ.get("JUCELOADER_ABLETON_APP"):
-            override = Path(os.environ["JUCELOADER_ABLETON_APP"])
-            if override.exists():
-                return override
+    def confirm_load(self, watch: dict[Path, int], plugin_name: str, codes: Optional[PluginCodes], timeout: float, poll: float = 0.5) -> Optional[LoadVerdict]:
+        """Read Live's log until it says the plugin was restored or could not be, or until timeout seconds have passed."""
+        deadline = time.time() + timeout
+        while True:
+            verdict = load_verdict(live_log_since(watch), plugin_name, codes)
+            if verdict is not None or time.time() >= deadline:
+                return verdict
+            time.sleep(poll)
 
-        candidates: set[Path] = set()
-        try:
-            result = subprocess.run(
-                ["mdfind", f"kMDItemCFBundleIdentifier == '{BUNDLE_ID}'"],
-                capture_output=True,
-                text=True,
-                check=False,
-            )
-            if result.returncode == 0:
-                for line in result.stdout.splitlines():
-                    line = line.strip()
-                    if line:
-                        candidates.add(Path(line))
-        except Exception:
-            pass
+    def install_plugin(self, session: Path, plugin_name: str, codes: Optional[PluginCodes], fmt: str) -> str:
+        """Make the set hold a loadable VST3 instance of the plugin: rewrite the identity of the ones it has, or add one."""
+        if fmt not in self.editable_formats:
+            raise LoaderError(f"{self.title} sets can only be edited for {', '.join(self.editable_formats)}, not {fmt}")
+        if codes is None:
+            raise LoaderError("the build folder records no manufacturer and plugin codes, so the plugin cannot be added to the set")
+        text = _read_set(session)
+        fixed, changed = retarget_vst3(text, plugin_name, codes)
+        if changed:
+            _write_set(session, fixed)
+            return f"updated {changed} {plugin_name} device{'s' if changed != 1 else ''} to {codes.text()}"
+        _write_set(session, add_vst3(text, plugin_name, codes))
+        return f"added {plugin_name} ({fmt}) to the first MIDI track"
 
-        for folder in (Path("/Applications"), Path.home() / "Applications"):
-            if folder.is_dir():
-                for app in folder.glob("Ableton Live*.app"):
-                    candidates.add(app)
-
-        best_app = None
-        best_version = (-1,)
-        for app in candidates:
-            info_plist = app / "Contents" / "Info.plist"
-            if not info_plist.is_file():
-                continue
-            try:
-                with open(info_plist, "rb") as handle:
-                    data = plistlib.load(handle)
-                raw_version = str(data.get("CFBundleShortVersionString", "0"))
-                parsed = _parse_version(raw_version)
-                if parsed > best_version:
-                    best_version = parsed
-                    best_app = app
-            except Exception:
-                continue
-
-        return best_app
-
-    def is_running(self) -> bool:
-        """Check whether Ableton Live is running."""
-        result = subprocess.run(
-            ["pgrep", "-x", "Live"],
-            stdout=subprocess.DEVNULL,
-            stderr=subprocess.DEVNULL,
-        )
-        return result.returncode == 0
-
-    def quit(self, timeout: float = 300.0) -> bool:
-        """Ask Ableton Live to quit and wait until it closes."""
-        if not self.is_running():
-            return True
-
-        print(f"quitting {self.title} - answer its save dialog if it asks")
-        subprocess.run(
-            [
-                "osascript",
-                "-e",
-                "ignoring application responses",
-                "-e",
-                f'tell application id "{BUNDLE_ID}" to quit',
-                "-e",
-                "end ignoring",
-            ],
-            stdout=subprocess.DEVNULL,
-            stderr=subprocess.DEVNULL,
-        )
-
-        start = time.time()
-        while time.time() - start < timeout:
-            time.sleep(0.25)
-            if not self.is_running():
-                return True
-        return not self.is_running()
-
-    def open(self, session: Optional[Path]) -> None:
-        """Launch Ableton Live optionally opening a session file."""
-        app = self.find_app()
-        if app is None:
-            raise LoaderError("Ableton Live is not installed")
-        cmd = ["open", "-a", str(app)]
-        if session is not None:
-            cmd.append(str(session))
-        subprocess.run(cmd, check=True)
-
-    def integration_present(self) -> bool:
-        """Check whether the JuceLoader Remote Script file exists on disk."""
-        return _script_target().is_file()
-
-    def integration_installed(self) -> bool:
-        """Check whether the JuceLoader Remote Script is installed in Live's User Library."""
-        source = _script_source()
-        target = _script_target()
-        if not source.is_file() or not target.is_file():
-            return False
-        try:
-            return source.read_bytes() == target.read_bytes()
-        except OSError:
-            return False
-
-    def install_integration(self) -> list[str]:
-        """Copy the JuceLoader Remote Script into Live's User Library and return instructions."""
-        source = _script_source()
-        target = _script_target()
-        target.parent.mkdir(parents=True, exist_ok=True)
-        target.write_bytes(source.read_bytes())
-        return [
-            "In Live, Settings > Link, Tempo & MIDI:",
-            "  1. Set a free Control Surface slot to JuceLoader (Input and Output: None).",
-            "  2. Restart Live.",
-        ]
-
-    def request_load(self, plugin_name: str, fmt: str) -> str:
-        """Write a load request for the JuceLoader Remote Script and return the request id."""
-        folder = _exchange_folder()
-        folder.mkdir(parents=True, exist_ok=True)
-        reply_file = folder / "reply.json"
-        if reply_file.exists():
-            try:
-                reply_file.unlink()
-            except OSError:
-                pass
-
-        req_id = uuid.uuid4().hex
-        payload = {
-            "id": req_id,
-            "plugin": plugin_name,
-            "format": fmt,
-            "created": time.time(),
-        }
-        temp_file = folder / f"request.{req_id}.tmp"
-        temp_file.write_text(json.dumps(payload))
-        os.replace(str(temp_file), str(folder / "request.json"))
-        return req_id
-
-    def wait_for_reply(self, request_id: str, timeout: float = 180.0) -> Optional[dict]:
-        """Wait for the JuceLoader Remote Script to write reply.json and return its contents."""
-        folder = _exchange_folder()
-        reply_file = folder / "reply.json"
-        start = time.time()
-        while time.time() - start < timeout:
-            if reply_file.is_file():
-                try:
-                    data = json.loads(reply_file.read_text())
-                    if data.get("id") == request_id:
-                        try:
-                            reply_file.unlink()
-                        except OSError:
-                            pass
-                        return data
-                except (json.JSONDecodeError, OSError):
-                    pass
-            time.sleep(0.5)
-        return None
+    def plugin_formats_in_session(self, session: Path, plugin_name: str, codes: Optional[PluginCodes]) -> SessionHolding:
+        """Return what the session holds of the named plugin."""
+        return plugin_formats_in_session(session, plugin_name, codes)

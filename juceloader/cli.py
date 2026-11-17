@@ -2,13 +2,50 @@
 
 import subprocess
 import sys
-import time
+from enum import Enum
 from pathlib import Path
 from typing import Optional
 
-from juceloader import args, build, config, daws, help, history, plan, project
+from juceloader import appctl, args, build, config, daws, help, history, plan, project
+from juceloader.daws.base import Daw, SessionHolding
 from juceloader.errors import LoaderError, UsageError
 from juceloader.plan import Plan
+
+LOAD_WAIT = 60.0
+
+
+def _session_holding(plan_obj: Plan, daw_adapter: Daw) -> Optional[SessionHolding]:
+    """Read what the dev set holds of the plugin against the codes the build is configured with; None when there is no dev set."""
+    if plan_obj.session is None:
+        return None
+    codes = project.read_codes(plan_obj.build_dir, plan_obj.plugin_target)
+    return daw_adapter.plugin_formats_in_session(plan_obj.session, plan_obj.plugin_name, codes)
+
+
+class SessionAction(Enum):
+    """What a run does with the dev set: reopen it as it is, rewrite the identity of its plugin, add the plugin to it, or leave that to the user."""
+
+    REOPEN = "reopen"
+    UPDATE = "update"
+    ADD = "add"
+    BY_HAND = "by hand"
+
+
+def _session_action(plan_obj: Plan, holding: Optional[SessionHolding], daw_adapter: Daw) -> SessionAction:
+    """Decide what the run does with the dev set so the plugin in it loads the build."""
+    if holding is None:
+        return SessionAction.BY_HAND
+    if plan_obj.format in holding.stale:
+        return SessionAction.UPDATE if plan_obj.format in daw_adapter.editable_formats else SessionAction.BY_HAND
+    if plan_obj.format in holding.loadable:
+        return SessionAction.REOPEN
+    return SessionAction.ADD if plan_obj.format in daw_adapter.editable_formats else SessionAction.BY_HAND
+
+
+def _stale_description(plan_obj: Plan, holding: SessionHolding) -> str:
+    """Say which saved identity the dev set's plugin has and which the build has."""
+    saved = holding.stale[plan_obj.format].text()
+    return f"the dev set's {plan_obj.plugin_name} ({plan_obj.format}) was saved as {saved} but the build is {holding.expected.text()}"
 
 
 def print_plan(p: Plan) -> None:
@@ -28,16 +65,18 @@ def print_plan(p: Plan) -> None:
 
     if p.daw and p.session:
         daw_adapter = daws.get(p.daw)
-        in_set = daw_adapter.plugin_formats_in_session(p.session, p.plugin_name)
-        if in_set:
-            fmts = ", ".join(sorted(in_set))
-            print(f"dev set holds: {p.plugin_name} as {fmts}")
+        holding = _session_holding(p, daw_adapter)
+        action = _session_action(p, holding, daw_adapter)
+        if action == SessionAction.REOPEN:
+            print("action:        reopening the dev set; it holds the plugin")
+        elif action == SessionAction.UPDATE:
+            print(f"action:        will rewrite the dev set's plugin identity ({_stale_description(p, holding)}), keeping a copy of the set")
+        elif action == SessionAction.ADD:
+            print(f"action:        will add {p.plugin_name} ({p.format}) to the dev set, keeping a copy of the set")
         else:
-            print(f"dev set holds: no instances of {p.plugin_name}")
-        if p.format in in_set:
-            print("action:        reopening dev set (no track added)")
-        else:
-            print(f"action:        will add a track with {p.plugin_name} as {p.format}")
+            print(f"action:        {daw_adapter.title} sets cannot be edited for {p.format}; add the plugin by hand")
+    elif p.daw:
+        print("action:        no dev set, so the plugin cannot be placed for you; run-plugin set FILE")
 
 
 def _built_artefact(plan_obj: Plan, fmt: str) -> Optional[Path]:
@@ -67,8 +106,44 @@ def _run_show(req: args.Request, cwd: Path) -> int:
     return 0
 
 
+def _quit_standalone(app_path: Path, title: str) -> bool:
+    """Close a built standalone app if it is running; False if it is still open after ten seconds."""
+    if not appctl.path_running(str(app_path)):
+        print(f"{title} is not running")
+        return True
+    appctl.request_quit(f'application "{app_path}"')
+    closed = appctl.wait_for_quit(lambda: appctl.path_running(str(app_path)), None, 10.0)
+    if closed:
+        print(f"{title} closed")
+    return closed
+
+
+def _run_quit(req: args.Request, cwd: Path) -> int:
+    """Close the project's standalone app, the named DAW, or every installed DAW that is running."""
+    if req.format == "standalone":
+        plan_obj = plan.resolve(req, cwd)
+        app_path = _built_artefact(plan_obj, "standalone")
+        if app_path is None:
+            raise LoaderError(f"standalone artefact not found for {plan_obj.plugin_target} in {plan_obj.build_dir}")
+        if _quit_standalone(app_path, f"{plan_obj.plugin_name} standalone"):
+            return 0
+        sys.stderr.write(f"run-plugin: {plan_obj.plugin_name} standalone is still open\n")
+        return 1
+    status = 0
+    for name in [req.daw] if req.daw else daws.installed():
+        adapter = daws.get(name)
+        if not adapter.is_running():
+            print(f"{adapter.title} is not running")
+        elif adapter.quit(300.0):
+            print(f"{adapter.title} closed")
+        else:
+            sys.stderr.write(f"run-plugin: {adapter.title} is still open\n")
+            status = 1
+    return status
+
+
 def _run_init(req: args.Request, cwd: Path) -> int:
-    """Initialise project configuration, display the plan and ensure integration is installed."""
+    """Initialise project configuration and display the plan."""
     root = project.find_root(cwd)
     if root is None:
         raise LoaderError(f"not inside a git repository: {cwd}. Run 'run-plugin init' inside a project.")
@@ -104,28 +179,26 @@ def _run_init(req: args.Request, cwd: Path) -> int:
     plan_obj = plan.resolve(req, cwd)
     print_plan(plan_obj)
 
-    if plan_obj.daw:
-        daw_adapter = daws.get(plan_obj.daw)
-        if not daw_adapter.integration_installed():
-            lines = daw_adapter.install_integration()
-            for line in lines:
-                print(line)
-
     return 0
 
 
-def _run_set(req: args.Request, cwd: Path) -> int:
-    """Configure or clear the dev set session for a project."""
+def _project_config(req: args.Request, cwd: Path) -> config.ProjectConfig:
+    """Find the settings of the project the request names, or of the one around the current folder."""
     if req.project:
         cfg = config.find_by_name(req.project)
         if cfg is None:
             raise LoaderError(f"unknown project '{req.project}'. Run 'run-plugin init' inside the project first.")
-        root = cfg.root
-    else:
-        root = project.find_root(cwd)
-        if root is None:
-            raise LoaderError(f"not inside a git repository: {cwd}. Run inside a project or name one.")
-        cfg = config.load(root) or config.ProjectConfig(root=root)
+        return cfg
+    root = project.find_root(cwd)
+    if root is None:
+        raise LoaderError(f"not inside a git repository: {cwd}. Run inside a project or name one.")
+    return config.load(root) or config.ProjectConfig(root=root)
+
+
+def _run_set(req: args.Request, cwd: Path) -> int:
+    """Configure or clear the dev set session for a project."""
+    cfg = _project_config(req, cwd)
+    root = cfg.root
 
     if req.set_path == "":
         cfg.dev_set = None
@@ -167,23 +240,8 @@ def _run_run(req: args.Request, cwd: Path) -> int:
         app_path = _built_artefact(plan_obj, "standalone")
         if app_path is None:
             raise LoaderError(f"standalone artefact not found for {plan_obj.plugin_target} in {plan_obj.build_dir}")
-        subprocess.run(
-            ["osascript", "-e", f'tell application "{app_path}" to quit'],
-            stdout=subprocess.DEVNULL,
-            stderr=subprocess.DEVNULL,
-            check=False,
-        )
-        start = time.time()
-        while time.time() - start < 10.0:
-            res = subprocess.run(
-                ["pgrep", "-f", f"{app_path}/Contents/MacOS/"],
-                stdout=subprocess.DEVNULL,
-                stderr=subprocess.DEVNULL,
-                check=False,
-            )
-            if res.returncode != 0:
-                break
-            time.sleep(0.25)
+        if not _quit_standalone(app_path, f"{plan_obj.plugin_name} standalone"):
+            raise LoaderError(f"{plan_obj.plugin_name} standalone is still open, so the new build was not opened")
         subprocess.run(["open", str(app_path)], check=True)
         return 0
 
@@ -192,13 +250,6 @@ def _run_run(req: args.Request, cwd: Path) -> int:
         raise LoaderError(f"DAW {daw_adapter.title} does not support format {plan_obj.format}")
     if daw_adapter.find_app() is None:
         raise LoaderError(f"{daw_adapter.title} is not installed")
-
-    was_present = daw_adapter.integration_present()
-    setup_lines: list[str] = []
-    if not daw_adapter.integration_installed():
-        setup_lines = daw_adapter.install_integration()
-        for line in setup_lines:
-            print(line)
 
     if not daw_adapter.quit(300.0):
         raise LoaderError(f"{daw_adapter.title} is still open (quit cancelled?); nothing was built")
@@ -215,51 +266,53 @@ def _run_run(req: args.Request, cwd: Path) -> int:
     if plan_obj.format == "au":
         build.refresh_audio_units()
 
-    if plan_obj.session is None:
-        track_needed = True
-    else:
-        formats_in_set = daw_adapter.plugin_formats_in_session(plan_obj.session, plan_obj.plugin_name)
-        track_needed = plan_obj.format not in formats_in_set
+    holding = _session_holding(plan_obj, daw_adapter)
+    action = _session_action(plan_obj, holding, daw_adapter)
+    _apply_session_action(plan_obj, holding, action, daw_adapter)
 
-    if track_needed:
-        print(f"adding a track with {plan_obj.plugin_name} as {plan_obj.format}")
-        req_id = daw_adapter.request_load(plan_obj.plugin_name, plan_obj.format)
-    else:
-        print(f"dev set already holds {plan_obj.plugin_name} as {plan_obj.format}; reopening it")
-        req_id = None
-
+    checked = action != SessionAction.BY_HAND and plan_obj.format in daw_adapter.checked_formats
+    watch = daw_adapter.watch_load() if checked else None
     daw_adapter.open(plan_obj.session)
 
-    if track_needed:
-        if not was_present:
-            print(f"{daw_adapter.title} is open; the track is added once the JuceLoader control surface is on:")
-            for line in setup_lines:
-                print(line)
-            return 1
-
-        reply = daw_adapter.wait_for_reply(req_id, 180.0)
-        if reply is None:
-            print(f"{daw_adapter.title} did not answer; the JuceLoader control surface needs enabling:")
-            for line in daw_adapter.install_integration():
-                print(line)
-            return 1
-        if reply.get("status") == "loaded":
-            msg = f"loaded {plan_obj.plugin_name}"
-            if reply.get("track"):
-                msg += f" onto track {reply['track']}"
-            if not reply.get("format_known", True):
-                msg += " (note: format could not be verified from Live browser)"
-            print(msg)
-        else:
-            err_msg = reply.get("message", "unknown error")
-            candidates = reply.get("candidates", [])
-            sys.stderr.write(f"run-plugin: failed to load plugin: {err_msg}\n")
-            if candidates:
-                sys.stderr.write(f"run-plugin: candidates: {candidates}\n")
-            return 1
-
     history.record(plan_obj.root, plan_obj.daw, plan_obj.format)
-    return 0
+    if watch is None:
+        return 0
+    return _confirm_load(plan_obj, holding.expected, watch, daw_adapter)
+
+
+def _apply_session_action(plan_obj: Plan, holding: Optional[SessionHolding], action: SessionAction, daw_adapter: Daw) -> None:
+    """Carry out the chosen action on the dev set, keeping a copy of it first, and say what was done."""
+    plugin_label = f"{plan_obj.plugin_name} ({plan_obj.format})"
+    if action in (SessionAction.UPDATE, SessionAction.ADD):
+        if action == SessionAction.UPDATE:
+            print(_stale_description(plan_obj, holding))
+        copy_path = history.backup_session(plan_obj.root, plan_obj.session)
+        result = daw_adapter.install_plugin(plan_obj.session, plan_obj.plugin_name, holding.expected, plan_obj.format)
+        print(f"{result} in the dev set (copy of the old set: {copy_path})")
+    elif action == SessionAction.REOPEN:
+        print(f"dev set holds {plugin_label}; reopening it")
+    elif plan_obj.session is None:
+        print(f"no dev set, so opening a new empty session without {plugin_label}; run-plugin set FILE names a set to keep it in")
+    else:
+        print(f"{daw_adapter.title} sets cannot be edited for {plan_obj.format}; add {plugin_label} to the dev set by hand and save it")
+
+
+def _confirm_load(plan_obj: Plan, codes: Optional[project.PluginCodes], watch: object, daw_adapter: Daw) -> int:
+    """Wait for the DAW to report loading the plugin from the dev set; exit status 1 when it reports it could not."""
+    print(f"waiting for {daw_adapter.title} to load {plan_obj.plugin_name} (Ctrl-C stops waiting)")
+    try:
+        verdict = daw_adapter.confirm_load(watch, plan_obj.plugin_name, codes, LOAD_WAIT)
+    except KeyboardInterrupt:
+        print(f"stopped waiting; {daw_adapter.title} is still loading")
+        return 0
+    if verdict is None:
+        print(f"{daw_adapter.title} did not say whether it loaded {plan_obj.plugin_name} within {LOAD_WAIT:.0f} s; check its window for a dialog")
+        return 0
+    if verdict.loaded:
+        print(verdict.text)
+        return 0
+    sys.stderr.write(f"run-plugin: {verdict.text}\n")
+    return 1
 
 
 def main(argv: list[str]) -> int:
@@ -280,6 +333,8 @@ def main(argv: list[str]) -> int:
             return _run_help(req)
         if req.command == "show":
             return _run_show(req, cwd)
+        if req.command == "quit":
+            return _run_quit(req, cwd)
         if req.command == "init":
             return _run_init(req, cwd)
         if req.command == "set":

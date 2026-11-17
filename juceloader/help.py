@@ -12,6 +12,7 @@ usage
   run-plugin show [same words as a run]
   run-plugin init [--set FILE] [--daw NAME] [--format FORMAT] [--build-dir DIR]
   run-plugin set FILE|none [project]
+  run-plugin quit [daw | standalone [project]]
   run-plugin help [topic]
 
 Every word of a run is optional and may come in any order. Whatever is left out is
@@ -28,8 +29,9 @@ topics
   init        setting a project up
   set         choosing the dev set
   show        seeing a plan without running it
+  quit        closing a DAW or the standalone app
   standalone  the standalone app
-  daws        the DAWs run-plugin can drive, and the one-time setup each needs
+  daws        the DAWs run-plugin can drive
   files       where settings and records are kept
 """
 
@@ -38,23 +40,28 @@ run-plugin [project] [daw] [format] [debug|release] [--no-build]
 
 A run, in order:
   1. Works out the plan (see `run-plugin help deduce`). `run-plugin show` prints it and stops.
-  2. Asks the DAW to quit. Its own save dialog asks about the open session. If you cancel,
-     nothing is built, so the DAW never runs with a plugin replaced underneath it.
+  2. Asks the DAW to quit and answers its save dialog with Don't Save, so a session left
+     open does not stop the run. If the DAW does not close, nothing is built, so it never
+     runs with a plugin replaced underneath it.
   3. Builds the format's CMake target, e.g. SequenceTree_VST3. The project is expected to
      install the plugin when it builds (JUCE's COPY_PLUGIN_AFTER_BUILD); run-plugin warns
      when the installed copy is older than the one just built. After an Audio Unit build it
      also makes macOS reread its Audio Units, so the DAW does not load a cached copy.
-  4. Opens the DAW on the project's dev set, or on a new empty session if none is set.
-     Every instance of the plugin already in the dev set loads the new build, in the format
-     it was saved with.
-  5. If the session holds no instance in the requested format, adds a MIDI track with the
-     plugin in that format. Save the set when the DAW next asks, and later runs find that
-     track and add nothing.
+  4. Makes the dev set agree with the build, then opens the DAW on it (or on a new empty
+     session if none is set). A VST3 device is identified by the manufacturer and plugin
+     codes the build is configured with. If the set holds the plugin saved under other
+     codes, run-plugin rewrites them; if the set holds no instance, it adds one to the
+     first MIDI track. A copy of the set is kept before either change. The set then loads
+     the new build with nothing to do by hand. Without a dev set there is nothing to place
+     the plugin in, so name one once with `run-plugin set FILE`.
+  5. For a VST3 in Ableton Live, waits up to a minute for Live's own log to say the plugin
+     was restored with the build's class id, and prints it. If Live reports it could not
+     load the plugin, run-plugin exits with status 1 and says so. Ctrl-C stops waiting.
 
 Words
   project         a project set up with `run-plugin init`, by folder name; case, spaces,
                   dashes and underscores are ignored, so kitcat finds Kit-Cat
-  daw             ableton (also: live)
+  daw             ableton (also: live), logic (also: logicpro), reaper
   format          vst3 (also: vst), au (also: component), standalone (also: app)
   debug, release  which CMake build folder to use; debug is the default
   --no-build      open what is already built
@@ -74,7 +81,7 @@ the project's settings from `run-plugin init`; after those, what is found on dis
   format     VST3 if the project builds it; otherwise its only plugin format; standalone
              only when it is all the project builds
   daw        the DAW this project was launched with most often; otherwise the DAW whose
-             session file the dev set is (.als is Ableton Live); otherwise the only
+             session file the dev set is (.als is Ableton Live, .logicx Logic Pro, .rpp REAPER); otherwise the only
              supported DAW installed. With several installed and nothing to go on, name one.
 """
 
@@ -83,7 +90,7 @@ run-plugin init [--set FILE] [--daw NAME] [--format FORMAT] [--build-dir DIR]
 
 Run inside a project. It records the project so other folders can name it, stores the
 plugin target when the build folder holds exactly one, prints the plan a plain run would
-follow, and installs the DAW's one-time integration if it is missing.
+follow.
 
   --set FILE        the dev set to open, e.g. "Kit-Cat Dev.als"
   --daw NAME        always use this DAW for this project
@@ -100,6 +107,11 @@ run-plugin set FILE|none [project]
 Chooses the dev set a run opens: a session file of a supported DAW, e.g. a .als file for
 Ableton Live. `none` goes back to a new empty session each run. The project is the
 current one unless named.
+
+For a VST3 in Ableton Live, every run makes the set agree with the build before opening it,
+so there is nothing to restore or repair by hand. When it changes the set it first copies it
+into the state folder's backups, which `run-plugin help files` locates. A Logic Pro or
+REAPER session, or an Audio Unit, is opened as it is, so the plugin must already be in it.
 """
 
 SHOW = """\
@@ -107,15 +119,38 @@ run-plugin show [same words as a run]
 
 Prints the plan a run with those words would follow, and why each part was chosen:
 project, plugin, format and build target, build folder, DAW and session. For a dev set it
-also says which formats of the plugin the set already holds, and whether a track will be
-added. It builds, quits and opens nothing.
+also says which formats of the plugin the set already holds, warns about instances saved
+under another manufacturer or plugin code than the build's, and says whether a run will
+reopen the set, rewrite its plugin identity, or add the plugin to it. When the DAW's sessions
+are not edited it says the plugin must be added by hand, and with no dev set it says a run
+opens a new empty session. The codes come from the build folder as last configured, so after editing CMakeLists.txt a run, which builds first,
+sees them and `show` does not. It builds, quits and opens nothing.
+"""
+
+QUIT = """\
+run-plugin quit [daw | standalone [project]]
+
+Closes a DAW the way a run does: it asks the DAW to quit. If the open session has unsaved
+changes the DAW shows a save dialog, and run-plugin answers it with Don't Save, so unsaved
+changes are discarded (dev sets are expected to be fresh each run). It clicks a Don't Save
+style button (Don't Save, Discard, Delete, No) if it can see one, and otherwise types the
+DAW's shortcut for it. Name a DAW (ableton, logic, reaper) to close that one, whichever
+edition or version of it is running; without a name every installed DAW that is running is
+closed. `quit standalone` closes the project's built standalone app instead, and takes a
+project name like a run does. Nothing is built or edited. If macOS does not let run-plugin
+control the DAW (System Settings, Privacy & Security, Accessibility and Automation, for your
+terminal), the dialog is left for you to answer, and run-plugin waits up to five minutes for a
+DAW (ten seconds for the standalone app). It exits with status 1 if the app is still open
+afterwards.
 """
 
 STANDALONE = """\
 run-plugin standalone [project] [debug|release] [--no-build]
 
-Builds the project's standalone app, quits a copy of it that is already running, and opens
-the new one from the build folder. No DAW is involved and nothing is recorded.
+Builds the project's standalone app, quits a copy of it that is already running (the same
+quit as `run-plugin quit standalone`), and opens the new one from the build folder. If the
+old copy does not close, the new build is not opened. No DAW is involved and nothing is
+recorded.
 """
 
 DAWS = """\
@@ -124,11 +159,19 @@ Supported DAWs
   ableton   Ableton Live, VST3 and Audio Units. Found by its app id, so any edition and
             install location works; the newest version installed is used.
 
-            Live cannot be told from outside to load a plugin, so run-plugin installs a
-            small control-surface script into Live's User Library. Turn it on once:
-            Settings > Link, Tempo & MIDI, choose JuceLoader in a free Control Surface
-            slot (Input and Output: None), and restart Live. `run-plugin init` installs
-            the script; every run checks that it is current.
+            Nothing is installed in Live and nothing needs setting up there. Live cannot
+            be told from outside to load a plugin, so run-plugin edits the dev set file
+            while Live is closed: it points the set's VST3 device at the build's codes,
+            or adds the device, and then opens the set.
+
+  logic     Logic Pro, Audio Units. Found, quit and opened; its projects (.logicx) are not
+            read or edited, so the plugin is added to the project by hand.
+
+  reaper    REAPER, VST3 and Audio Units. Found, quit and opened; its projects (.rpp) are
+            not read or edited, so the plugin is added to the project by hand.
+
+All three are found by their app id, quit with the save dialog answered, and opened with
+the dev set as it is. Only Ableton Live is checked against the real application.
 
 Adding a DAW means adding one adapter in juceloader/daws/; see the repository's
 documentation/Adapters.md.
@@ -141,12 +184,13 @@ Where run-plugin keeps things. Nothing is written inside a project.
              target and name, build folder, format, DAW, dev set
   launches   ~/.local/state/juceloader/launches.tsv: date, project, DAW and format of
              every DAW run, from which the usual DAW is worked out
-  ableton    ~/Library/Application Support/JuceLoader/ableton/: the request a run leaves
-             for Live's control-surface script, and its reply
+  backups    ~/.local/state/juceloader/backups/: the copy of a dev set kept before a
+             run changes it
 
 JUCELOADER_CONFIG_HOME and JUCELOADER_STATE_HOME move the first two (XDG_CONFIG_HOME
-and XDG_STATE_HOME are honoured too). JUCELOADER_ABLETON_APP names a Live app to use,
-and JUCELOADER_ABLETON_USER_LIBRARY a User Library in another place.
+and XDG_STATE_HOME are honoured too). JUCELOADER_ABLETON_APP, JUCELOADER_LOGIC_APP and
+JUCELOADER_REAPER_APP name the copy of each DAW to use, and JUCELOADER_ABLETON_PREFERENCES
+the folder holding Live's per-version Log.txt files.
 """
 
 PAGES = {
@@ -155,6 +199,7 @@ PAGES = {
     "init": INIT,
     "set": SET,
     "show": SHOW,
+    "quit": QUIT,
     "standalone": STANDALONE,
     "daws": DAWS,
     "files": FILES,
