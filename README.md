@@ -4,7 +4,7 @@
 
 **Build a JUCE plugin and hear it in your DAW, with a ergonomic command.**
 
-`run-plugin` builds a JUCE plugin project with CMake, then opens the result: the plugin in Ableton Live on your dev set or a new empty session, or the project's standalone app. Inside a project folder, plain `run-plugin` is usually all you type.
+`run-plugin` builds a JUCE plugin project with CMake, then opens the result: the plugin in Ableton Live on your dev set or a new empty session, or the project's standalone app. It closes the DAW for you, repairs the dev set so the new build loads in it, and tells you whether Live loaded the plugin. Inside a project folder, plain `run-plugin` is usually all you type.
 
 ![Python 3.9+](https://img.shields.io/badge/Python_3.9+-1f2328?style=for-the-badge&logo=python&logoColor=white)
 ![macOS](https://img.shields.io/badge/macOS-1f2328?style=for-the-badge&logo=apple&logoColor=white)
@@ -21,6 +21,15 @@
 ## What it is
 
 Testing a plugin in a DAW means the same steps every time: close the DAW so it lets go of the old plugin, build, wait for the build to install, reopen the DAW, find your test session, and put the plugin on a track if it isn't there yet. `run-plugin` does all of these steps in order, including the last, for a VST3 in Ableton Live: it makes your dev set agree with the build before it opens it. For other DAWs and formats it opens the set as it is.
+
+### What you do, and what you no longer do
+
+You type `run-plugin` and nothing else. You do not close the DAW first, answer its "save changes" dialog, restore a set after changing the plugin's codes, or add the plugin to a track by hand. After the build, `run-plugin` also reads Live's own log and prints whether the plugin loaded, or exits with an error if it did not, so you learn that from the terminal and not by looking at Live.
+
+- **Every run starts from a fresh session.** The open DAW is quit and its save dialog is answered with Don't Save, so changes you made in the open session since the last run are discarded. Save anything you want to keep before running.
+- **The dev set is repaired, not just reopened.** Change a plugin's manufacturer or plugin code and the saved copy in the set would no longer load; `run-plugin` rewrites it to match the build, or adds the plugin to the set if it is missing. A copy of the set is kept first.
+- **`run-plugin quit` closes the DAW on its own,** for any edition or version of Ableton Live, Logic Pro or REAPER, or the project's standalone app with `run-plugin quit standalone`. Nothing is built.
+- **One permission is needed once.** Answering the save dialog uses System Events, so your terminal must be allowed under Privacy & Security, Accessibility and Automation. Without that, the dialog is left for you.
 
 It is a tool on your machine, like CMake itself. A project never refers to it: nothing is added to the project's repository, and anyone who doesn't install it builds the project exactly as before.
 
