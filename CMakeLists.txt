@@ -1,13 +1,15 @@
 cmake_minimum_required(VERSION 3.22)
 
-project(ArsNovaUI VERSION 0.1.0)
+project(ArsNova VERSION 0.1.0)
+
+include(${CMAKE_CURRENT_SOURCE_DIR}/CMake/ArsNova.cmake)
 
 if(PROJECT_IS_TOP_LEVEL)
     add_subdirectory(JUCE)
 endif()
 
 if(NOT COMMAND juce_add_binary_data)
-    message(FATAL_ERROR "ArsNovaUI is added after JUCE by the project that uses it")
+    message(FATAL_ERROR "ArsNova is added after JUCE by the project that uses it")
 endif()
 
 juce_add_binary_data(ArsNovaUIFonts

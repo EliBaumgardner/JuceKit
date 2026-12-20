@@ -10,3 +10,4 @@ build/
 .opencode/
 CLAUDE.md
 CLAUDE.local.md
+__pycache__/
