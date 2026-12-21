@@ -26,9 +26,12 @@ jobs:
           python3 -B Tools/Tests/TestHeaderOverviews.py
 
   project:
+    name: project (${{ matrix.system }}, CMake ${{ matrix.cmake }})
     strategy:
       fail-fast: false
       matrix:
+        system: [macos, linux, windows]
+        cmake: ['4.4.5', '4.5.1']
         include:
           - system: macos
             runner: macos-15
@@ -41,6 +44,12 @@ jobs:
     steps:
       - uses: actions/checkout@v4
 
+      - name: Install CMake ${{ matrix.cmake }}
+        shell: bash
+        run: |
+          pipx install "cmake==${{ matrix.cmake }}"
+          echo "$(pipx environment --value PIPX_BIN_DIR)" >> "$GITHUB_PATH"
+
       - name: Install Homebrew LLVM and Ninja
         if: matrix.system == 'macos'
         run: brew install llvm ninja
@@ -49,7 +58,7 @@ jobs:
         if: matrix.system == 'linux'
         run: |
           sudo apt-get update
-          sudo apt-get install -y clang-21 clang-tools-21 libc++-21-dev libc++abi-21-dev ninja-build
+          sudo apt-get install -y clang clang-tools libc++-dev libc++abi-dev ninja-build
 
       - name: Open the Visual Studio developer prompt
         if: matrix.system == 'windows'
@@ -57,4 +66,6 @@ jobs:
 
       - name: Set up, build and run the test project the way a user would
         shell: bash
-        run: cmake -DWORK="$RUNNER_TEMP/jucekit" -P Tools/Tests/TestProject.cmake
+        run: |
+          cmake --version
+          cmake -DWORK="$RUNNER_TEMP/jucekit" -P Tools/Tests/TestProject.cmake

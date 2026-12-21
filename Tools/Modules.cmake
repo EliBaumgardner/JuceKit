@@ -28,12 +28,18 @@ function(jucekit_standard_library target)
             message(FATAL_ERROR "Set CMAKE_CXX_STDLIB_MODULES_JSON to the C++ library's libc++.modules.json; `import std;` is built from the source it names.")
         endif()
 
-        cmake_path(GET CMAKE_CXX_STDLIB_MODULES_JSON PARENT_PATH library_directory)
         file(READ "${CMAKE_CXX_STDLIB_MODULES_JSON}" manifest)
-
         string(JSON source  GET "${manifest}" modules 0 source-path)
         string(JSON include GET "${manifest}" modules 0 local-arguments system-include-directories 0)
 
+        # The manifest's paths are relative to its own folder. When the manifest is reached through a
+        # link in another folder (Debian links it into the multiarch lib folder), its real folder is used.
+        cmake_path(GET CMAKE_CXX_STDLIB_MODULES_JSON PARENT_PATH library_directory)
+        cmake_path(ABSOLUTE_PATH source BASE_DIRECTORY "${library_directory}" NORMALIZE OUTPUT_VARIABLE source_file)
+        if(NOT EXISTS "${source_file}")
+            file(REAL_PATH "${CMAKE_CXX_STDLIB_MODULES_JSON}" manifest_file)
+            cmake_path(GET manifest_file PARENT_PATH library_directory)
+        endif()
         cmake_path(ABSOLUTE_PATH source  BASE_DIRECTORY "${library_directory}" NORMALIZE)
         cmake_path(ABSOLUTE_PATH include BASE_DIRECTORY "${library_directory}" NORMALIZE)
         set(extension pcm)
