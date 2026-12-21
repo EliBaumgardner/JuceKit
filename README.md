@@ -8,7 +8,7 @@ A library of interface components, and a set of build tools for C++ named module
 
 [![tools](https://github.com/EliBaumgardner/JuceKit/actions/workflows/tools.yml/badge.svg)](https://github.com/EliBaumgardner/JuceKit/actions/workflows/tools.yml)
 
-[What it is](#what-it-is) · [What it contains](#what-it-contains) · [Building](#building) · [Using KitUI](#using-kitui) · [Setting up the tools](#setting-up-the-tools) · [Documentation](#documentation)
+[What it is](#what-it-is) · [What it contains](#what-it-contains) · [Building](#building) · [KitUI guide](Documentation/KitUI.md) · [Tools guide](Documentation/Tools.md)
 
 </div>
 
@@ -35,58 +35,34 @@ JuceKit holds two libraries that share a repository but not code. A project take
 
 ## Building
 
-Clone the repository with its submodule:
+Add JuceKit to your project's repository:
 
 ```bash
-git clone https://github.com/EliBaumgardner/JuceKit.git
-cd JuceKit
-git submodule update --init
+git submodule add https://github.com/EliBaumgardner/JuceKit.git External/JuceKit
+git submodule update --init --recursive
 ```
 
-### KitUI
+### KitUI only
 
-KitUI needs CMake 3.22 or later and a C++20 compiler. Its components compile inside the project that uses it, so on its own it builds only its fonts, its icons and libvterm. This confirms that it configures and builds:
-
-```bash
-cmake -S UI -B build/KitUI
-cmake --build build/KitUI
-```
-
-On Linux, install JUCE's packages first ([JUCE's Linux dependencies](https://github.com/juce-framework/JUCE/blob/master/docs/Linux%20Dependencies.md)).
-
-### The tools
-
-The tools need CMake 3.28 or later, Ninja and Python 3.9 or later, and a compiler that builds named modules:
-
-| System | Compiler | How to install it |
-|---|---|---|
-| macOS | Homebrew's LLVM, Clang 23 or later | `brew install llvm ninja` |
-| Linux | Clang 23 or later with its libc++ | from [apt.llvm.org](https://apt.llvm.org): `sudo bash llvm.sh 23`, then `sudo apt-get install clang-tools-23 libc++-23-dev libc++abi-23-dev ninja-build` |
-| Windows | MSVC from Visual Studio 2022 17.6 or later | run CMake from a Visual Studio developer prompt |
-
-The tools find the compiler and Ninja themselves. Their tests set up and build a small project the way a user would:
-
-```bash
-python3 -B Tools/Tests/TestLayers.py
-python3 -B Tools/Tests/TestHeaderOverviews.py
-cmake -DWORK=build/ToolsTest -P Tools/Tests/TestProject.cmake
-```
-
-## Using KitUI
-
-Add JUCE first, then KitUI, and link it:
+Needs CMake 3.22 or later and a C++20 compiler. Add these lines to your `CMakeLists.txt`, below its `project(...)` line. `MyApp` is your app; for a plugin, use `juce_add_plugin` in place of `juce_add_gui_app`.
 
 ```cmake
-add_subdirectory(JUCE)
-add_subdirectory(path/to/JuceKit/UI ${CMAKE_CURRENT_BINARY_DIR}/KitUI)
+add_subdirectory(External/JuceKit/External/JUCE)
+add_subdirectory(External/JuceKit/UI)
+
+juce_add_gui_app(MyApp VERSION 1.0)
+target_sources(MyApp PRIVATE Source/Main.cpp)
 target_link_libraries(MyApp PRIVATE KitUI)
 ```
 
-Include its headers from the repository root (`#include <UI/Theme/CustomLookAndFeel.h>`), and set one `KitUI::CustomLookAndFeel` on the top-level window. The KitUI guide lists every component and the rules for using them.<sub>[1][kitui]</sub>
+```bash
+cmake -B build
+cmake --build build
+```
 
-## Setting up the tools
+### The tools only
 
-Add JuceKit to your project, for example as a submodule at `External/JuceKit`, then run this in the project folder:
+Needs CMake 3.28 or later, Ninja, and Clang 23 or later (Homebrew's LLVM on macOS) or Visual Studio 2022 17.6 or later. The first command sets the project up: it writes `JuceKit.json`, which lists your modules, and the CMake files that build them.
 
 ```bash
 cmake -P External/JuceKit/Tools/Init.cmake
@@ -94,29 +70,29 @@ cmake --preset debug
 cmake --build --preset debug
 ```
 
-The first command writes what is missing and changes nothing else:
+### Both
 
-- `JuceKit.json`, listing the modules it finds in the project;
-- `CMakePresets.json`, with a debug and a release build;
-- the lines in `CMakeLists.txt` that load the tools.
+Run the three commands for the tools. Then add the KitUI lines to the end of the `CMakeLists.txt` they set up, and build again:
 
-To add a module later, add its folder to `JuceKit.json`:
+```cmake
+add_subdirectory(External/JuceKit/External/JUCE)
+add_subdirectory(External/JuceKit/UI)
 
-```json
-{
-  "modules": {
-    "My.Core": { "folder": "Source/Core" },
-    "My.App":  { "folder": "Source/App", "uses": ["My.Core"] }
-  }
-}
+juce_add_gui_app(MyApp VERSION 1.0)
+target_sources(MyApp PRIVATE Source/Main.cpp)
+target_link_libraries(MyApp PRIVATE KitUI)
 ```
 
-The tools guide covers the rest of `JuceKit.json`, how to write module files, the source checks, and using the tools without `JuceKit.json`.<sub>[2][tools]</sub>
+```bash
+cmake --build --preset debug
+```
+
+Module files that use JUCE or KitUI need one more step, which the tools guide explains along with the install commands for each system.<sub>[2][tools]</sub> The KitUI guide shows a complete `CMakeLists.txt`.<sub>[1][kitui]</sub>
 
 ## Documentation
 
 1. [KitUI guide][kitui] lists every component, says how to add KitUI to a project, and gives the rules for using it.
-2. [Tools guide][tools] covers project setup, `JuceKit.json`, day-to-day work with modules, the source checks, each tools file, and the supported systems.
+2. [Tools guide][tools] covers setting up a project, `JuceKit.json`, writing module files, using JUCE and KitUI from modules, and the source checks.
 
 [kitui]: Documentation/KitUI.md
 [tools]: Documentation/Tools.md

@@ -1,32 +1,37 @@
 # KitUI
 
-KitUI is a library of [JUCE](https://juce.com) components, with the look-and-feel that draws them and the fonts and icons they use. It needs JUCE and a C++20 compiler, and nothing from JuceKit's tools.
+KitUI is a library of interface pieces for [JUCE](https://juce.com) apps and plugins: buttons, bars, menus, dialogs, value editors, a code editor, a terminal, a piano keyboard and a node canvas. They share one look, because one class, `CustomLookAndFeel`, draws all of them with KitUI's own fonts and icons. In JUCE, a look-and-feel is the object a component asks to paint it.
 
-## Adding it to a project
+It needs JUCE, CMake 3.22 or later and a C++20 compiler. It does not need JuceKit's tools.
 
-Add JUCE first, then KitUI, and link it:
+## Add it to a project
+
+In your `CMakeLists.txt`, add JUCE, then KitUI, then link KitUI to your app or plugin. `MyApp` stands for the target you made with `juce_add_gui_app` or `juce_add_plugin`:
 
 ```cmake
-add_subdirectory(JUCE)
-add_subdirectory(path/to/JuceKit/UI ${CMAKE_CURRENT_BINARY_DIR}/KitUI)
+project(MyApp LANGUAGES C CXX)
+
+add_subdirectory(External/JuceKit/External/JUCE)
+add_subdirectory(External/JuceKit/UI)
+
+juce_add_gui_app(MyApp VERSION 1.0)
+target_sources(MyApp PRIVATE Source/Main.cpp)
 target_link_libraries(MyApp PRIVATE KitUI)
 ```
 
-KitUI is an interface library: its sources compile inside the target that links it, with that target's JUCE settings. It links `juce_gui_basics` and `juce_gui_extra` itself. Headers are included from the repository root: `#include <UI/Theme/CustomLookAndFeel.h>`.
+- The `project` line must turn on C as well as C++, because parts of JUCE and the terminal library are written in C. `project(MyApp)`, with no `LANGUAGES`, turns on both.
+- Linking KitUI compiles its files as part of your app, with your app's JUCE settings, and adds JUCE's `juce_gui_basics` and `juce_gui_extra` modules.
+- It also builds three small libraries once: `KitUIFonts` (the Geist fonts), `KitUIIcons` (the SVG icons) and `KitUIVterm` ([libvterm](https://www.leonerd.org.uk/code/libvterm/), the terminal emulator the terminal component uses).
 
-Three more targets come with it, built once each:
+In your code, include KitUI's headers by their path inside the JuceKit folder: `#include <UI/Theme/CustomLookAndFeel.h>`.
 
-- `KitUIFonts`: the Geist and Geist Mono fonts from `Resources/Fonts`.
-- `KitUIIcons`: the SVG icons from `Resources/Icons`.
-- `KitUIVterm`: [libvterm](https://www.leonerd.org.uk/code/libvterm/), the terminal emulator `Terminal/` uses, from `External/libvterm`.
-
-`cmake -S UI -B <build folder>` configures KitUI on its own, with the JUCE in `External/JUCE`. That builds these three targets only; the components compile in the project that links KitUI.
+To check that KitUI builds on its own, run `cmake -S UI -B build/KitUI` and `cmake --build build/KitUI` in the JuceKit folder. This uses the JUCE in `External/JUCE` and builds only the three small libraries, because the components are compiled inside the app that links KitUI.
 
 ## Rules for using it
 
-- Everything is in `namespace KitUI`. Write the name at each use (`KitUI::Theme`), not `using namespace KitUI`.
-- Set one `KitUI::CustomLookAndFeel` on the top-level window. Its children inherit it, so `KitUI::CustomLookAndFeel::get(*this)` works in any component that has a parent. A popup sets its own.
-- The settings components save their values under the keys in `InterfaceIdentifiers`.
+- Everything is in `namespace KitUI`. Write the full name at each use (`KitUI::Theme`), not `using namespace KitUI`.
+- Give your main window one `KitUI::CustomLookAndFeel`. Every component inside the window then draws with it, and `KitUI::CustomLookAndFeel::get(*this)` returns it from any component already placed in the window. A popup is a separate window, so it sets its own.
+- `SettingsMenu` saves the theme colour and the interface zoom under the names listed in `InterfaceIdentifiers`.
 
 ## What it holds
 
@@ -81,7 +86,7 @@ Each header starts with a comment that describes the class in full.
 
 A canvas of nodes joined by arrows, which the user draws and edits with the mouse.
 
-- The application describes its data through `CanvasDocument`: a `ValueTree` of nodes, using the names in `CanvasIdentifiers`, and the edits the canvas may make to it.
+- The application describes its data through `CanvasDocument`: the nodes, as a JUCE `ValueTree` (a tree of named values) laid out with the names in `CanvasIdentifiers`, and the edits the canvas may make to it.
 - `EditCanvas` shows the document. Its nodes and arrows are the application's own classes, derived from `CanvasNode` and `CanvasArrow`. `NodeManager` and `ArrowManager` own them, and `CanvasTreeListener` turns each change to the document into a redraw.
 - `CanvasController` receives every mouse event and routes it to `NodeGestures` (create, move and connect nodes), `ArrowGestures` (draw, move and remove arrows) or `BoxSelectionGestures` (select by dragging a box). `CanvasHitTester` finds what is under a point.
 - `DynamicPort` pans the canvas by dragging and scrolling and zooms it by pinching, from 0.1x to 5x; `PanZoom` holds that position and zoom. `GridMultiplier` follows the grid spacing setting. `FrameClock` and `ArrowAnimation` run the animations from one display-frame clock.

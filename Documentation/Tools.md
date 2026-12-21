@@ -1,45 +1,63 @@
 # JuceKit Tools
 
-The tools are CMake files that build a project written as C++20 named modules. A project lists its modules once, in `JuceKit.json`, and then only writes source files. No list of files is kept by hand.
+The tools build C++ code that is written as named modules.
 
-The tools need nothing from KitUI, and KitUI needs nothing from them.
+A named module is C++20's replacement for header files. A file starts with `export module Name;` and declares what it offers; another file uses it with `import Name;` in place of `#include`. CMake can build modules, but normally you must list every module and every one of its files in `CMakeLists.txt`. With these tools you write each module's folder once, in a file called `JuceKit.json`, and any file you add to that folder is built without touching CMake.
 
-## Requirements
+The tools do not need KitUI, and KitUI does not need them.
 
-| System | Compiler | Tested in CI |
+## What you need
+
+| System | Compiler | Install |
 |---|---|---|
-| macOS | Homebrew LLVM Clang 23 or later (Apple's clang cannot build named modules) | macOS 15, Clang 23 |
-| Linux | Clang 23 or later with its libc++, from [apt.llvm.org](https://apt.llvm.org) | Ubuntu 26.04, Clang 23 |
-| Windows | MSVC from Visual Studio 2022 17.6 or later, run from a developer prompt (JUCE does not build with MinGW) | Windows Server 2025, MSVC 19.52 |
+| macOS | Clang 23 or later from Homebrew's LLVM. Apple's own clang cannot build modules. | `brew install llvm ninja` |
+| Linux | Clang 23 or later with its C++ library, libc++ | `curl -fsSL https://apt.llvm.org/llvm.sh -o llvm.sh`, `sudo bash llvm.sh 23`, then `sudo apt-get install clang-tools-23 libc++-23-dev libc++abi-23-dev ninja-build` |
+| Windows | MSVC from Visual Studio 2022 17.6 or later. Run CMake from the "Developer Command Prompt" that Visual Studio installs. | Visual Studio installer |
 
-Every system also needs CMake 3.28 or later and Ninja. The checks need Python 3.9 or later. CI tests each system with CMake 4.4 and 4.5.
+You also need CMake 3.28 or later and Ninja, the build program CMake runs. You need Python 3.9 or later only for the source checks. You do not have to point CMake at the compiler or at Ninja: the tools find both.
 
-Clang 22 and earlier refuse a library header that follows `import std;` in an imported header, so JuceKit stops with that message on them.
+Each system is tested on GitHub with CMake 4.4 and 4.5: macOS 15 with Clang 23, Ubuntu 26.04 with Clang 23, and Windows Server 2025 with MSVC 19.52.
 
-## Start a project
+## Set up a project
 
-Add JuceKit to the repository (for example as a submodule at `External/JuceKit`), then run this in the project folder:
+1. Add JuceKit to your project's repository:
 
-```sh
-cmake -P External/JuceKit/Tools/Init.cmake
-cmake --preset debug
-cmake --build --preset debug
-```
+   ```sh
+   git submodule add https://github.com/EliBaumgardner/JuceKit.git External/JuceKit
+   ```
 
-`Init.cmake` writes only files that are missing and never deletes anything, so it is safe to run again:
+2. In your project's folder, run the setup script, then configure and build:
 
-- `JuceKit.json`: the project's modules, found from the files that start with `export module <name>;`. A project with none gets `<project>.Core` in `Source/Core`.
-- `CMakePresets.json`: a debug and a release build, with Ninja, into `cmake-build-debug` and `cmake-build-release`.
-- `CMakeLists.txt`: written when there is none. An existing one gets the toolchain line before `project()`, and the include of `JuceKit.cmake` and `jucekit_project()` after it. One that already uses JuceKit is left alone.
+   ```sh
+   cmake -P External/JuceKit/Tools/Init.cmake
+   cmake --preset debug
+   cmake --build --preset debug
+   ```
 
-Programs and tests go after `jucekit_project()` as usual. A module's target name is its name without dots (`My.App` is `MyApp`):
+The setup script, `Init.cmake`, writes three things. It only adds what is missing, so running it again is safe and never deletes anything.
+
+- **`JuceKit.json`** lists your modules. The script finds each file that starts with `export module <Name>;` and records its module and folder. If it finds none, it lists one module, `<YourProject>.Core`, in `Source/Core`.
+- **`CMakePresets.json`** holds two named build setups. `debug` builds into `cmake-build-debug`, and `release` builds an optimised copy into `cmake-build-release`. `cmake --preset debug` uses the first.
+- **`CMakeLists.txt`**: if you have none, the script writes one. If you have one, it adds lines in two places:
+  - above your `project(...)` line, lines that make CMake use the tools' compiler setup;
+  - below it, `include(External/JuceKit/Tools/JuceKit.cmake)` and `jucekit_project()`, which builds every module in `JuceKit.json`.
+
+## Add your program and tests
+
+Each module becomes a library with the module's name minus its dots: module `My.App` becomes library `MyApp`. Those libraries exist only after the `jucekit_project()` line has run, so add your program below that line and link it to the module it uses:
 
 ```cmake
+jucekit_project()
+
 add_executable(App Source/Main.cpp)
 target_link_libraries(App PRIVATE MyApp)
 ```
 
+Tests are added the same way, below `jucekit_project()`.
+
 ## JuceKit.json
+
+Each entry names a module and says where its files are and what it uses:
 
 ```json
 {
@@ -52,54 +70,74 @@ target_link_libraries(App PRIVATE MyApp)
 
 | Key | Meaning |
 |---|---|
-| `folder` | where the module's files are (required) |
-| `uses` | modules or CMake targets the module uses; its users get them too |
-| `privateUses` | the same, but its users do not get them |
+| `folder` | the folder holding the module's files. Required. |
+| `uses` | other modules, or libraries your `CMakeLists.txt` defines, that the module uses. Anything that uses this module can use them too. |
+| `privateUses` | the same, but only this module can use them |
 | `exclude` | files in the folder that are not part of the module |
 
-- Removing a module from the file stops building it. Its files stay.
-- Editing the file makes the next build run CMake again.
-- `jucekit_project(SETUP <function>)` runs a project function on every module, for settings such as warnings and include folders. `CONFIG <file>` reads a different file.
+- Removing an entry stops building that module. Its files stay where they are.
+- After you edit `JuceKit.json`, the next build rereads it by itself.
+- `jucekit_project(SETUP <function>)` calls a function of yours on every module, for settings that all of them share, such as warning flags. `jucekit_project(CONFIG <file>)` reads a file other than `JuceKit.json`.
 
-## Day-to-day work
+## Writing module files
 
-| To | Write | Run CMake again? |
+A module can be one file or several. When it has several, each file is a part of it, called a partition, and is named `Module:Part`.
+
+| To | Do this | Rerun CMake? |
 |---|---|---|
-| add a class | `Counter.cppm` starting `export module My.Core:Counter;` and `Counter.cpp` starting `module My.Core;` | no |
-| keep a declaration inside the module | a partition without `export` (`module My.Core:Detail;`), imported by name (`import :Detail;`) | only when a file moves between exported and internal, or to another module |
-| add a module | its folder, `<Name>.cppm` containing `export module My.Core;` and `export import :Exports;`, and its entry in `JuceKit.json` | runs by itself |
-| use another module | `import My.Core;`, and add it to `uses` | runs by itself |
-| use the standard library | `import std;` | no |
-| use a standard macro (`assert`, `INT_MAX`) | `import "JuceKit/StandardMacros.h";` | no |
-| use a library's headers | a project header that includes them (starting with `import std;` if they use the standard library), imported as `import "Libraries/SomeLibrary.h";` | the first time that header is imported |
+| add a class to a module | write `Counter.cppm`, starting with `export module My.Core:Counter;`, for the declarations. Write `Counter.cpp`, starting with `module My.Core;`, for the function bodies. | no |
+| hide a declaration from other modules | put it in a part without `export`, starting with `module My.Core:Detail;`, and write `import :Detail;` in the files of the module that use it | only when a file changes between hidden and offered, or moves to another module |
+| add a module | make its folder. Add `<Name>.cppm` holding the two lines `export module My.Core;` and `export import :Exports;`, and add the module to `JuceKit.json`. `:Exports` is a part the tools write for you: it offers every part you mark `export`. | happens by itself |
+| use another module | write `import My.Core;` and add `My.Core` to `uses` | happens by itself |
+| use the standard library | write `import std;` | no |
+| use a standard macro, such as `assert` or `INT_MAX` | write `import "JuceKit/StandardMacros.h";` | no |
+| use another library's headers | write a header of your own that includes them, for example `Source/Libraries/SomeLibrary.h`, and write `import "Libraries/SomeLibrary.h";` where you need it. Start that header with `import std;` if the library uses the standard library. | only the first time the header is imported |
+
+A header you `import` with quotes, like the last two rows, is called a header unit: the tools compile it once, and every file that imports it reuses the result.
 
 Rules for files:
 
-- A module file includes no headers; it imports what it uses.
-- A plain file, such as a test, puts its `#include` lines before its imports.
-- A header that imports another header writes `export import "Other.h";`, or the files that import it will not see it.
-- A library's macros exist only after the line that imports them, so `#if JUCE_MAC` above the imports is always false. Use the compiler's own macro there (`__APPLE__`).
+- A module file never writes `#include`. It imports what it uses.
+- A file that is not a module, such as a test, puts its `#include` lines before its `import` lines.
+- A header that imports another header must write `export import "Other.h";`. With a plain `import`, the files that import it do not see `Other.h`.
+- A library's macros exist only below the line that imports them. So `#if JUCE_MAC` written above the imports is always false. Above the imports, use the compiler's own macro instead, such as `__APPLE__`.
 
-## Files
+## Using JUCE or KitUI from modules
+
+JUCE must be compiled once, inside your app or plugin. So module files cannot link JUCE or KitUI; they only see their headers. [Kit-Cat's `CMakeLists.txt`](https://github.com/EliBaumgardner/Kit-Cat/blob/main/CMakeLists.txt) is a complete example. In short:
+
+1. Link JUCE's modules and KitUI to the app or plugin made with `juce_add_gui_app` or `juce_add_plugin`.
+2. Make a library with no files that only gives out the headers, and add it to the modules' `uses` in `JuceKit.json`:
+
+   ```cmake
+   add_library(MyLibraryHeaders INTERFACE)
+   target_include_directories(MyLibraryHeaders INTERFACE
+       ${JUCEKIT_PATH}/External/JUCE/modules
+       $<TARGET_PROPERTY:KitUI,INTERFACE_INCLUDE_DIRECTORIES>)
+   ```
+
+3. Write a header such as `Source/Libraries/JuceInterface.h` that includes the JUCE and KitUI headers you use, and write `import "Libraries/JuceInterface.h";` in module files.
+
+## The files in Tools/
 
 | File | What it does |
 |---|---|
-| `Init.cmake` | sets up a project (above) |
-| `JuceKit.cmake` | includes all of the files below |
-| `Project.cmake` | `jucekit_project`: builds the modules `JuceKit.json` lists |
-| `Modules.cmake` | `jucekit_standard_library` and `jucekit_module`, to declare modules by hand |
-| `HeaderUnits.cmake` | builds each header that a file imports |
-| `Checks.cmake` | `jucekit_checks`; works on its own |
-| `Toolchain.cmake` | picks the compiler: Homebrew LLVM on macOS, Clang with libc++ on Linux, MSVC on Windows; finds Ninja if it is not on `PATH` |
-| `Include/JuceKit/StandardMacros.h` | the standard macros, which `import std;` does not carry |
-| `CheckLayers.py`, `CheckHeaderOverviews.py` | the checks |
-| `Tests/` | the tools' own tests (below) |
+| `Init.cmake` | the setup script (see above) |
+| `JuceKit.cmake` | loads all of the `.cmake` files below |
+| `Project.cmake` | `jucekit_project()`: builds the modules in `JuceKit.json` |
+| `Modules.cmake` | `jucekit_module()` and `jucekit_standard_library()`, to declare modules in CMake yourself |
+| `HeaderUnits.cmake` | builds each header that a file imports with quotes |
+| `Checks.cmake` | `jucekit_checks()`, the source checks. Usable on its own. |
+| `Toolchain.cmake` | picks the compiler for each system, and finds Ninja when it is not on your `PATH` |
+| `Include/JuceKit/StandardMacros.h` | the standard macros, which `import std;` leaves out |
+| `CheckLayers.py`, `CheckHeaderOverviews.py` | the source checks themselves |
+| `Tests/` | the tools' own tests |
 
-Each `.cmake` file explains its functions' arguments at the top.
+The top of each `.cmake` file explains its functions and their arguments.
 
-## Without JuceKit.json
+## Declaring modules without JuceKit.json
 
-A project that wants to set up each module itself calls the functions directly:
+If you prefer to list modules in CMake yourself, skip `JuceKit.json` and call `jucekit_module()` once per module:
 
 ```cmake
 cmake_minimum_required(VERSION 3.28)
@@ -126,29 +164,32 @@ jucekit_module(MyApp MODULE My.App DIRECTORY Source/App SETUP my_module)
 target_link_libraries(MyApp PUBLIC MyCore)
 ```
 
-- `CMAKE_CXX_SCAN_FOR_MODULES OFF` before outside libraries saves scanning them. JuceKit still scans the project's own module files.
-- A module can import only the modules it links, so the compiler rejects an import that goes the wrong way.
+- `jucekit_standard_library` builds the standard library's module, which `import std;` needs. Every module links it.
+- `set(CMAKE_CXX_SCAN_FOR_MODULES OFF)` before adding other libraries stops CMake from searching their files for modules, which they do not use. The tools still search your own module files.
+- A module can import only the modules it links. So if `My.Core` writes `import My.App;`, the compiler refuses it.
 
 ## How imported headers are built
 
-After the top-level `CMakeLists.txt` finishes, JuceKit reads the `import "...";` lines in every target it defines and builds each named header once:
+When CMake finishes reading your `CMakeLists.txt`, the tools read every `import "...";` line in your project's own libraries and programs, and compile each header named there once:
 
-- It finds the header the way the compiler does: next to the importing file first, then on the target's include path.
-- It compiles the header with the settings of the lowest target that imports it, so every importer can use the result.
-- It gives each module file the headers it imports, and those its linked modules import.
+- A header is looked for next to the file that imports it first, then in that library's include folders.
+- It is compiled with the settings of the importing library that the other importers are built on, so all of them can use the one result.
+- Each module file is given the headers it imports, and the headers imported by the modules it links.
 
-Targets added with `add_subdirectory`, such as JUCE's, are not read.
+Libraries added with `add_subdirectory`, such as JUCE, are not read.
 
-## Checks
+## Source checks
+
+Two optional checks run as tests through `ctest`. Turn them on in `CMakeLists.txt`:
 
 ```cmake
 jucekit_checks(HEADERS ${CMAKE_CURRENT_SOURCE_DIR}/Source)
 ```
 
-- The ctest `SourceLayers` is added when `JuceKit.json` has a `"layers"` section. It fails when two source folders depend on each other or a folder uses a library it is denied. Run it by hand with `python3 <JuceKit>/Tools/CheckLayers.py --check`.
-- `HEADERS` adds `HeaderOverviews`, which fails when a header or module interface does not start with a comment that describes it.
+- **`SourceLayers`** fails when two folders under `Source` use each other, or when a folder uses a library it is not allowed to. It runs when `JuceKit.json` has a `"layers"` section (below). Run it by hand with `python3 External/JuceKit/Tools/CheckLayers.py --check`.
+- **`HeaderOverviews`**, added by `HEADERS`, fails when a header or module file does not start with a comment that describes it.
 
-A project can include `Tools/Checks.cmake` alone to use only the checks; its `JuceKit.json` then needs only `"layers"`.
+To use only the checks, include `Tools/Checks.cmake` on its own; `JuceKit.json` then needs only `"layers"`.
 
 ```json
 {
@@ -164,18 +205,18 @@ A project can include `Tools/Checks.cmake` alone to use only the checks; its `Ju
 }
 ```
 
-- `roots`: the folders checked (`Source` when left out). A folder is named by its path inside a root.
-- `external`: library headers a top-level folder may not use, by prefix, with `allow` for exceptions. Headers reached through an imported header count.
-- `testOnly`: names a module exports only for its tests. Any other folder that uses one fails.
+- `roots`: the folders to check. `Source` when left out. A folder is named by its path inside a root, so `Source/Core` is `Core`.
+- `external`: for each folder, the library headers it may not use, by the start of their path, with `allow` for exceptions. A header that a folder reaches through an imported header counts as used.
+- `testOnly`: names that a module offers only for its tests. Any other folder that uses one fails the check.
 
 ## Testing the tools
 
-Run these from the JuceKit folder:
+From the JuceKit folder:
 
 ```sh
 python3 -B Tools/Tests/TestLayers.py
 python3 -B Tools/Tests/TestHeaderOverviews.py
-cmake -DWORK=<empty scratch folder> -P Tools/Tests/TestProject.cmake
+cmake -DWORK=build/ToolsTest -P Tools/Tests/TestProject.cmake
 ```
 
-The first two test the checks. `TestProject.cmake` copies `Tools/Tests/Project` into the scratch folder, sets it up with `Init.cmake` as a user would, then builds it and runs its test. CI runs all three on macOS, Linux and Windows.
+The first two test the source checks. `TestProject.cmake` copies the small project in `Tools/Tests/Project` into `build/ToolsTest`, sets it up with `Init.cmake` the way a user would, builds it and runs its test. GitHub runs all three on macOS, Linux and Windows for every change to the tools.
