@@ -164,7 +164,7 @@ if(NOT EXISTS "${lists_file}")
     file(WRITE "${lists_file}" "cmake_minimum_required(VERSION 3.28)
 
 ${toolchain_lines}
-project(${project_name} LANGUAGES CXX)
+project(${project_name} LANGUAGES C CXX)
 
 ${project_lines}")
     say("wrote CMakeLists.txt")
