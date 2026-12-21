@@ -15,8 +15,8 @@
 # archiver are named outright, so another ld or ar on PATH is not used (a GNU ar breaks LTO links).
 #
 # Linux: a compiler, std manifest or flags given on the command line (or in CXX) are kept;
-# otherwise the newest clang++ on PATH is used, with -stdlib=libc++ and the std manifest that
-# compiler reports. LLVM's archiver is used when it is next to the compiler.
+# otherwise the newest clang++ on PATH that has libc++'s std manifest beside it is used, with
+# -stdlib=libc++. LLVM's archiver is used when it is next to the compiler.
 
 if(CMAKE_GENERATOR MATCHES "Ninja" AND NOT CMAKE_MAKE_PROGRAM)
     file(GLOB clion_ninja LIST_DIRECTORIES true "/Applications/CLion*.app/Contents/bin/ninja/mac/*")
@@ -64,7 +64,25 @@ elseif(CMAKE_HOST_UNIX)
         if(DEFINED LLVM_ROOT)
             set(llvm_bin "${LLVM_ROOT}/bin")
         endif()
-        find_program(compiler NAMES clang++-23 clang++-22 clang++-21 clang++-20 clang++-19 clang++ HINTS ${llvm_bin} NO_CACHE)
+        # The newest clang++ whose LLVM folder has libc++'s module manifest, since a newer compiler
+        # may be installed without its libc++; the newest clang++ found when none has one.
+        set(compiler "")
+        foreach(name IN ITEMS clang++-23 clang++-22 clang++-21 clang++-20 clang++-19 clang++)
+            find_program(candidate_compiler ${name} HINTS ${llvm_bin} NO_CACHE)
+            if(NOT candidate_compiler)
+                continue()
+            endif()
+            if(NOT compiler)
+                set(compiler "${candidate_compiler}")
+            endif()
+            file(REAL_PATH "${candidate_compiler}" real_candidate)
+            cmake_path(GET real_candidate PARENT_PATH candidate_directory)
+            if(EXISTS "${candidate_directory}/../lib/libc++.modules.json" OR EXISTS "${candidate_directory}/../lib/c++/libc++.modules.json")
+                set(compiler "${candidate_compiler}")
+                break()
+            endif()
+            unset(candidate_compiler)
+        endforeach()
         if(NOT compiler)
             message(FATAL_ERROR "No clang++ found: install LLVM Clang 19 or later with libc++, or set LLVM_ROOT to an LLVM install.")
         endif()
@@ -84,10 +102,12 @@ elseif(CMAKE_HOST_UNIX)
     set(CMAKE_MODULE_LINKER_FLAGS_INIT "-stdlib=libc++")
 
     if(NOT DEFINED CMAKE_CXX_STDLIB_MODULES_JSON)
-        execute_process(COMMAND "${compiler}" -stdlib=libc++ -print-file-name=libc++.modules.json
-                OUTPUT_VARIABLE manifest OUTPUT_STRIP_TRAILING_WHITESPACE)
-        if(NOT IS_ABSOLUTE "${manifest}")
-            find_program(found_compiler "${compiler}" NO_CACHE)
+        # The manifest in the compiler's own LLVM folder comes first: Debian and Ubuntu also put a
+        # copy in the multiarch lib folder, which the compiler reports, whose relative paths point
+        # nowhere from there.
+        set(manifest "")
+        find_program(found_compiler "${compiler}" NO_CACHE)
+        if(found_compiler)
             file(REAL_PATH "${found_compiler}" real_compiler)
             cmake_path(GET real_compiler PARENT_PATH real_directory)
             foreach(candidate IN ITEMS "${real_directory}/../lib/libc++.modules.json" "${real_directory}/../lib/c++/libc++.modules.json")
@@ -96,6 +116,10 @@ elseif(CMAKE_HOST_UNIX)
                     break()
                 endif()
             endforeach()
+        endif()
+        if(NOT manifest)
+            execute_process(COMMAND "${compiler}" -stdlib=libc++ -print-file-name=libc++.modules.json
+                    OUTPUT_VARIABLE manifest OUTPUT_STRIP_TRAILING_WHITESPACE)
         endif()
         if(NOT IS_ABSOLUTE "${manifest}" OR NOT EXISTS "${manifest}")
             message(FATAL_ERROR "${compiler} names no libc++.modules.json: install LLVM's libc++ 18.1.2 or later beside it, or pass CMAKE_CXX_STDLIB_MODULES_JSON.")

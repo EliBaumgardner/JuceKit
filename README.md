@@ -183,8 +183,10 @@ A project can include `Tools/Checks.cmake` alone to use only the checks.
 
 ### Platforms
 
-| System | Compiler | Tested |
+| System | Compiler | Tested in CI |
 |---|---|---|
-| macOS | Homebrew LLVM Clang 19 or later | yes |
-| Linux | Clang 19 or later with libc++ 18.1.2 or later | no |
-| Windows | MSVC from Visual Studio 2022 17.6 or later, run from a developer prompt | no. JUCE does not build with MinGW |
+| macOS | Homebrew LLVM Clang 19 or later | macOS 15, Clang 23 |
+| Linux | Clang 19 or later with its libc++ (`libc++-<version>-dev`) | Ubuntu 26.04, Clang 22 |
+| Windows | MSVC from Visual Studio 2022 17.6 or later, run from a developer prompt (JUCE does not build with MinGW) | Windows Server 2025, MSVC 19.52 |
+
+CI tests each system with CMake 4.4 and 4.5. CMake 4.5 builds its own copy of the std module for every file; JuceKit gives it a placeholder in place of std, so the one std module stays JuceKit's.

@@ -45,6 +45,17 @@ function(jucekit_standard_library target)
         set(extension pcm)
     endif()
 
+    # CMake 4.5 and later build their own std module for every file they scan, from the manifest
+    # CMAKE_CXX_STDLIB_MODULES_JSON names. JuceKit's header units need the std module at a path
+    # known when CMake runs, so CMake is given a manifest whose only module is an empty placeholder,
+    # and this target's std stays the only one.
+    if(CMAKE_VERSION VERSION_GREATER_EQUAL 4.5)
+        set(placeholder "${CMAKE_BINARY_DIR}/JuceKit/Placeholder")
+        file(WRITE "${placeholder}/Placeholder.cppm" "export module JuceKitPlaceholder;\n")
+        file(WRITE "${placeholder}/modules.json" "{\"version\": 1, \"revision\": 1, \"modules\": [{\"logical-name\": \"JuceKitPlaceholder\", \"source-path\": \"Placeholder.cppm\"}]}\n")
+        cmake_language(EVAL CODE "cmake_language(DEFER DIRECTORY [[${CMAKE_SOURCE_DIR}]] CALL set CMAKE_CXX_STDLIB_MODULES_JSON [[${placeholder}/modules.json]])")
+    endif()
+
     add_library(${target} STATIC)
     target_sources(${target} PUBLIC FILE_SET CXX_MODULES BASE_DIRS "${include}" FILES "${source}")
     target_include_directories(${target} SYSTEM PRIVATE "${include}")

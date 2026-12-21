@@ -58,7 +58,7 @@ jobs:
         if: matrix.system == 'linux'
         run: |
           sudo apt-get update
-          sudo apt-get install -y clang clang-tools libc++-dev libc++abi-dev ninja-build
+          sudo apt-get install -y clang-22 clang-tools-22 libc++-22-dev libc++abi-22-dev ninja-build
 
       - name: Open the Visual Studio developer prompt
         if: matrix.system == 'windows'
