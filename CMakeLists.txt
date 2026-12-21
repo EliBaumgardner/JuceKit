@@ -2,8 +2,6 @@ cmake_minimum_required(VERSION 3.22)
 
 project(ArsNova VERSION 0.1.0)
 
-include(${CMAKE_CURRENT_SOURCE_DIR}/CMake/ArsNova.cmake)
-
 if(PROJECT_IS_TOP_LEVEL)
     add_subdirectory(JUCE)
 endif()

@@ -177,6 +177,24 @@ class LayerTests(unittest.TestCase):
             {"source": "Fourth/Juce.h", "line": 1, "target": "Third/C.cppm", "kind": "upward"}
         ])
 
+    def test_header_units_carry_their_library_includes(self):
+        self.layers.write_text(json.dumps({
+            "roots": ["Source"],
+            "external": {"Second": {"deny": ["Gui/"], "allow": ["Gui/Colour.h"]}},
+        }), encoding="utf-8")
+        self.write("Libraries/Audio.h", '#include <Audio/Buffer.h>\n#include <Gui/Colour.h>\n')
+        self.write("Libraries/Interface.h", 'export import "Libraries/Audio.h";\n#include <Gui/Window.h>\n')
+        self.write("Second/B.cpp", 'module App.Second;\nimport "Libraries/Audio.h";\n')
+        self.write("First/A.cpp", 'module App.First;\nimport "Libraries/Interface.h";\n')
+        self.command("--check")
+
+        self.write("Second/B.cpp", 'module App.Second;\nimport "Libraries/Audio.h";\nimport "Libraries/Interface.h";\n')
+        result = json.loads(self.command("--check", "--json", expected=1).stdout)
+        self.assertEqual(result["external_violations"], [
+            {"source": "Second/B.cpp", "line": 3, "target": "Gui/Window.h", "through": "Libraries/Interface.h"}
+        ])
+        self.assertIn("Second/B.cpp:3 -> <Gui/Window.h> through Libraries/Interface.h", self.command().stdout)
+
     def test_without_ranks_only_cycles_fail(self):
         self.layers.write_text(json.dumps({"roots": ["Source"]}), encoding="utf-8")
         self.write("Unlisted/A.h", '#include "Other/B.h"\n')

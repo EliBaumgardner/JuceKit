@@ -3,13 +3,16 @@
 A dependency is an include of a project header, an import of a partition of the same module
 (import :GraphState;), an import of another module (import App.Core;), which points at that
 module's primary interface, or an import of a project header as a header unit
-(import "Libraries/Juce.h";), which counts as an include of that header. The roots in the layer file are scanned as one tree, so a
-directory is named by its path under a root (Processor/Playback). A primary interface's own
-re-exports (export import :Partition;) are the module's definition, not dependencies.
+(import "Libraries/Juce.h";), which counts as an include of that header. The roots in the layer
+file are scanned as one tree, so a directory is named by its path under a root (Processor/Playback).
+A primary interface's own re-exports (export import :Partition;) are the module's definition, not
+dependencies.
 
 No two directories may depend on each other, directly or through others. The layer file may also
 list ranks, an order in which a directory uses only directories on later rows; a layer file without
-ranks checks the cycles alone.
+ranks checks the cycles alone. Its external rules deny a top-level directory some library headers;
+a file that includes or imports a project header is held to the library headers that header reaches,
+so a header unit cannot carry a denied library into a directory.
 """
 
 import argparse
@@ -361,15 +364,47 @@ def top_directory(path):
     return path.split("/", 1)[0]
 
 
-def external_violations(external, rules):
-    violations = []
+def external_violations(external, includes, rules):
+    libraries = defaultdict(list)
     for site in external:
-        rule = rules.get(top_directory(site["source"]))
-        if rule is None or site["target"] in rule["allow"]:
+        libraries[site["source"]].append(site)
+    headers = defaultdict(list)
+    for site in includes:
+        if PurePosixPath(site["target"]).suffix == ".h":
+            headers[site["source"]].append(site)
+
+    violations = []
+    for source in sorted(set(libraries) | set(headers)):
+        rule = rules.get(top_directory(source))
+        if rule is None:
             continue
-        if any(site["target"].startswith(prefix) for prefix in rule["deny"]):
+        reached = [(site["line"], site["target"], None) for site in libraries[source]]
+        reached += reached_libraries(source, headers, libraries)
+        seen = set()
+        for line, name, through in sorted(reached, key=lambda site: (site[0], site[1], site[2] or "")):
+            if name in seen or name in rule["allow"] or not any(name.startswith(prefix) for prefix in rule["deny"]):
+                continue
+            seen.add(name)
+            site = {"source": source, "line": line, "target": name}
+            if through is not None:
+                site["through"] = through
             violations.append(site)
     return violations
+
+
+def reached_libraries(source, headers, libraries):
+    reached = []
+    for site in headers[source]:
+        visited = {source, site["target"]}
+        pending = [site["target"]]
+        while pending:
+            header = pending.pop()
+            reached.extend((site["line"], library["target"], site["target"]) for library in libraries[header])
+            for below in headers[header]:
+                if below["target"] not in visited:
+                    visited.add(below["target"])
+                    pending.append(below["target"])
+    return reached
 
 
 def test_only_names(test_only, lines, units, partitions):
@@ -416,7 +451,7 @@ def scan(roots, ranks=None, rules=None, test_only=None):
         "rank_violations": rank_violations(ranks, edges) if ranks is not None else [],
         "undeclared_directories": sorted(directories - ranks.keys()) if ranks is not None else [],
         "unresolved_includes": unresolved,
-        "external_violations": external_violations(external, rules or {}),
+        "external_violations": external_violations(external, includes, rules or {}),
         "test_only_uses": test_only_uses(test_only or {}, lines, units, partitions),
     }
 
@@ -452,7 +487,8 @@ def print_report(report):
     external = report["external_violations"]
     print(f"Denied library includes: {len(external)}")
     for site in external:
-        print(f"  {site['source']}:{site['line']} -> <{site['target']}>")
+        through = f" through {site['through']}" if "through" in site else ""
+        print(f"  {site['source']}:{site['line']} -> <{site['target']}>{through}")
 
     uses = report["test_only_uses"]
     print(f"Uses of declarations exported only for tests: {len(uses)}")

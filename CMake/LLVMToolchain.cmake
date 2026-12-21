@@ -6,7 +6,7 @@
 # before project() unless another toolchain file is given. LLVM_ROOT points at a different LLVM
 # install than Homebrew's.
 #
-# The plugin is compiled against LLVM's own C++ library headers and still runs against the C++
+# A program is compiled against LLVM's own C++ library headers and still runs against the C++
 # library macOS ships (/usr/lib/libc++.1.dylib). The headers mark what each macOS release's library
 # has, so naming something the deployment target's library lacks fails to compile, never at run
 # time. LLVM also brings the std module's source, which the SDK does not;

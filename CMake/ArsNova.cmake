@@ -1,48 +1,68 @@
-# ArsNova's build functions for a JUCE project made of C++20 named modules. A project includes this
-# file once, after JUCE, and describes each module with one call. Adding a class is then writing its
-# .cppm and .cpp with their module lines: nothing else in the project names them.
+# ArsNova's build tooling for a C++ project made of C++20 named modules and built with Clang. It
+# stands apart from the ArsNovaUI component library in the same repository: a project takes the
+# tooling with include(<ArsNova>/CMake/ArsNova.cmake), takes the components with
+# add_subdirectory(<ArsNova>), and may take either without the other. Nothing here needs JUCE.
+# Including the file turns on the header-unit scan described below for the project that includes
+# it; the functions are then used as a project wants. Adding a class is writing its .cppm and .cpp
+# with their module lines, and using a header is writing its import: nothing else names them.
 #
 #   arsnova_standard_library(<target> [SETUP <function>])
 #       std, the C++ standard library's own module, built from the source the library ships, in
 #       place of the one CMake can build itself (CMAKE_CXX_MODULE_STD is turned off in the caller's
 #       scope). A header unit is given this module's compiled form, so a header that starts with
 #       `import std;` takes its standard declarations from it.
-#   arsnova_header_unit(<name> HEADER <file> [IMPORTS <unit>...] [LINK <target>...] [SETUP <function>])
-#       A header unit: a header compiled once, imported with `import "<file>";`. Unlike a named
-#       module it carries the header's macros (jassert, JUCE_WINDOWS) and its internal constants
-#       (juce::Colours). A header whose includes reach the C++ library starts with `import std;`:
-#       clang otherwise keeps the header's own copy of std::string and the like, and a file that
-#       imports std but reaches the unit only through another module's partition is refused those
-#       definitions. IMPORTS names the units the header itself imports; it imports them with
-#       `export import "<file>";`, since a plain import inside a header unit reaches no one who
-#       imports the unit. Clang calls header units experimental and warns at each import; the
-#       warning is turned off here.
-#   arsnova_module(<target> MODULE <name> DIRECTORY <dir>
-#                  [EXCLUDE <file>...] [UNITS <unit>...] [SETUP <function>])
+#   arsnova_module(<target> MODULE <name> DIRECTORY <dir> [EXCLUDE <file>...] [SETUP <function>])
 #       A static library holding every .cpp and .cppm under <dir> whose module declaration names
 #       <name>, so a file whose first module line names another module, or no module, is left out.
 #       The module's interface partitions are re-exported through a generated partition,
 #       <name>:Exports, which the primary interface imports with `export import :Exports;`.
 #       A file added or removed is found by the next build; a file whose module line is changed
 #       to another module, or from an internal partition to an exported one, needs CMake run again.
-#   arsnova_use_units(<target> UNITS <unit>... [SOURCES <file>...])
-#       Gives a target that is not a module of its own, such as a test program, the header units its
-#       files import. Each of the target's sources, or only the SOURCES named, is compiled with the
-#       units and rebuilt when one changes. A source's options are kept per directory, not per
-#       target, so a target that shares a file with another, such as a library source also compiled
-#       into the plugin target, names its own sources; so does a plugin target, so that JUCE's
-#       wrapper sources compiled into it never load a unit. The sources are read when the directory's
-#       CMakeLists.txt has finished, so sources added after the call are covered too.
-#   arsnova_checks(LAYERS <file> ROOT <dir> HEADERS <dir>...)
-#       Registers the layer and header-overview checks, and their own tests, with ctest.
+#   arsnova_checks([LAYERS <file>] [ROOT <dir>] [HEADERS <dir>...])
+#       Registers with ctest the layer check when LAYERS names a layers file, read from ROOT (the
+#       top-level source folder when left out), and the header-overview check when HEADERS names
+#       folders, each with its own tests.
 #
-# SETUP names a function of the project that takes a target and applies the compile settings every
-# module of the project shares. A header unit takes the same function, because the compiler refuses
-# to import a unit built with other language settings.
+# SETUP names a function of the project that takes a target and applies the settings every module
+# of the project shares: its language level, warnings, include folders, position-independent code,
+# visibility. What modules need of the build ArsNova sets itself: a module's files and every file of
+# the project that imports or declares a module are scanned for modules, and Clang writes a
+# module's interface in its reduced form (-fmodules-reduced-bmi). A project may turn scanning off
+# by default (CMAKE_CXX_SCAN_FOR_MODULES OFF) before it adds libraries that use no modules.
+#
+# Header units. A file imports a header as a header unit with `import "<file>";`. Unlike a named
+# module, a header unit carries the header's macros (jassert, JUCE_WINDOWS) and its internal
+# constants (juce::Colours), so it is how a module file takes a library's headers;
+# `import "ArsNova/StandardMacros.h";` gives the standard library's macros (assert, errno, INT_MAX,
+# va_start), which `import std;` cannot carry. When the top-level CMakeLists.txt has finished,
+# ArsNova reads the sources of every target it defines, and the project headers they include, for
+# these imports, and builds each header they name once:
+#   - The header is found as the compiler finds it: beside the importing file, then on the include
+#     path the target has from its own settings and the libraries it links, which also holds
+#     ArsNova/StandardMacros.h. An import that names no header stops CMake with the file and the
+#     folders searched.
+#   - The unit is compiled with the settings of its lowest importer, the importing target that links
+#     no other target importing it, since the compiler refuses a unit built with other language
+#     settings. It finds its library's headers and definitions through what that target links, and
+#     is built after those libraries, so a header one of them generates exists.
+#   - A file that imports or declares a module is given every unit it reaches and the units of the
+#     modules its target links, whose compiled interfaces refer to them. A file with neither, such
+#     as JUCE's wrapper sources, is given none. A source's options are kept per directory, so a file
+#     two targets compile is given the units of both.
+# A header that imports another re-exports it with `export import "<file>";`, since a plain import
+# inside a header unit reaches no one who imports the unit. A header whose includes reach the C++
+# library starts with `import std;`: clang otherwise keeps the header's own copy of std::string and
+# the like, and a file that imports std but reaches the unit only through another module's partition
+# is refused those definitions. Clang calls header units experimental and warns at each import; the
+# warning is turned off here. The imports are read when CMake runs, so the first import of a header
+# that no file imported before needs CMake run again; a further file importing it does not.
+# The folders the top-level CMakeLists.txt adds with add_subdirectory, such as JUCE's, hold
+# libraries: their targets are not read, and neither are the headers in them a project file includes.
 
 include_guard(GLOBAL)
 
 set(ARSNOVA_CMAKE_DIR "${CMAKE_CURRENT_LIST_DIR}" CACHE INTERNAL "Directory of ArsNova's build functions")
+set(ARSNOVA_INCLUDE_DIR "${CMAKE_CURRENT_LIST_DIR}/Include" CACHE INTERNAL "Directory of the headers ArsNova itself offers for import")
 
 if(CMAKE_CXX_COMPILER_FRONTEND_VARIANT STREQUAL "MSVC")
     set(arsnova_driver_prefix "/clang:")
@@ -50,6 +70,8 @@ else()
     set(arsnova_driver_prefix "")
 endif()
 set(ARSNOVA_DRIVER_PREFIX "${arsnova_driver_prefix}" CACHE INTERNAL "Prefix that passes a clang option through the clang-cl driver")
+
+cmake_language(DEFER DIRECTORY "${CMAKE_SOURCE_DIR}" CALL arsnova_build_units)
 
 function(arsnova_standard_library target)
     cmake_parse_arguments(PARSE_ARGV 1 standard "" "SETUP" "")
@@ -73,7 +95,7 @@ function(arsnova_standard_library target)
     if(standard_SETUP)
         cmake_language(CALL ${standard_SETUP} ${target})
     endif()
-    target_compile_options(${target} PRIVATE -Wno-reserved-module-identifier)
+    target_compile_options(${target} PRIVATE -Wno-reserved-module-identifier $<$<CXX_COMPILER_ID:Clang>:${ARSNOVA_DRIVER_PREFIX}-fmodules-reduced-bmi>)
 
     set(stamp "${CMAKE_CURRENT_BINARY_DIR}/ArsNova/${target}.stamp")
     add_custom_command(OUTPUT "${stamp}" COMMAND ${CMAKE_COMMAND} -E touch "${stamp}" DEPENDS "$<TARGET_FILE:${target}>" VERBATIM)
@@ -84,120 +106,8 @@ function(arsnova_standard_library target)
     set_property(GLOBAL PROPERTY ARSNOVA_STANDARD_TARGET ${target})
 endfunction()
 
-function(arsnova_header_unit name)
-    cmake_parse_arguments(PARSE_ARGV 1 unit "" "HEADER;SETUP" "IMPORTS;LINK")
-    if(NOT CMAKE_CXX_COMPILER_ID STREQUAL "Clang")
-        message(FATAL_ERROR "arsnova_header_unit builds header units with Clang only; ${CMAKE_CXX_COMPILER_ID} is configured.")
-    endif()
-    cmake_path(ABSOLUTE_PATH unit_HEADER BASE_DIRECTORY "${CMAKE_CURRENT_SOURCE_DIR}" NORMALIZE OUTPUT_VARIABLE header)
-
-    add_library(${name}Object OBJECT "${header}")
-    if(unit_SETUP)
-        cmake_language(CALL ${unit_SETUP} ${name}Object)
-    endif()
-    set_target_properties(${name}Object PROPERTIES CXX_SCAN_FOR_MODULES OFF)
-    set(prefix "${ARSNOVA_DRIVER_PREFIX}")
-    set_source_files_properties("${header}" TARGET_DIRECTORY ${name}Object PROPERTIES
-            LANGUAGE CXX
-            COMPILE_OPTIONS "${prefix}-fmodule-header=user;${prefix}-xc++-header;-Wno-unused-command-line-argument;-Wno-experimental-header-units")
-    target_link_libraries(${name}Object PRIVATE ${unit_LINK})
-
-    get_property(standard GLOBAL PROPERTY ARSNOVA_STANDARD_TARGET)
-    if(standard)
-        get_target_property(standard_file  ${standard} ARSNOVA_STANDARD_FILE)
-        get_target_property(standard_stamp ${standard} ARSNOVA_STANDARD_STAMP)
-        add_dependencies(${name}Object ${standard}Ready)
-        set_property(SOURCE "${header}" TARGET_DIRECTORY ${name}Object APPEND PROPERTY COMPILE_OPTIONS "${prefix}-fmodule-file=std=${standard_file}")
-        set_property(SOURCE "${header}" TARGET_DIRECTORY ${name}Object APPEND PROPERTY OBJECT_DEPENDS "${standard_stamp}")
-    endif()
-
-    set(unit_file "${CMAKE_CURRENT_BINARY_DIR}/ArsNova/${name}.pcm")
-    add_custom_command(OUTPUT "${unit_file}"
-            COMMAND ${CMAKE_COMMAND} -E copy_if_different "$<TARGET_OBJECTS:${name}Object>" "${unit_file}"
-            DEPENDS "$<TARGET_OBJECTS:${name}Object>"
-            VERBATIM)
-    add_custom_target(${name} DEPENDS "${unit_file}")
-    set_target_properties(${name} PROPERTIES ARSNOVA_UNIT_FILE "${unit_file}" ARSNOVA_UNIT_IMPORTS "${unit_IMPORTS}")
-
-    if(unit_IMPORTS)
-        arsnova_use_units(${name}Object UNITS ${unit_IMPORTS} SOURCES "${header}")
-    endif()
-endfunction()
-
-function(arsnova_use_units target)
-    cmake_parse_arguments(PARSE_ARGV 1 use "" "" "UNITS;SOURCES")
-    set(pending ${use_UNITS})
-    set(visited "")
-    while(pending)
-        list(POP_FRONT pending unit)
-        if(unit IN_LIST visited)
-            continue()
-        endif()
-        list(APPEND visited ${unit})
-        get_target_property(unit_file ${unit} ARSNOVA_UNIT_FILE)
-        get_target_property(imports ${unit} ARSNOVA_UNIT_IMPORTS)
-        set_property(TARGET ${target} APPEND PROPERTY ARSNOVA_UNIT_FILES "${unit_file}")
-        if(imports)
-            list(APPEND pending ${imports})
-        endif()
-        add_dependencies(${target} ${unit})
-    endwhile()
-
-    foreach(source IN LISTS use_SOURCES)
-        cmake_path(ABSOLUTE_PATH source BASE_DIRECTORY "${CMAKE_CURRENT_SOURCE_DIR}" NORMALIZE)
-        set_property(TARGET ${target} APPEND PROPERTY ARSNOVA_UNIT_SOURCES "${source}")
-    endforeach()
-
-    get_target_property(deferred ${target} ARSNOVA_UNITS_DEFERRED)
-    if(NOT deferred)
-        set_property(TARGET ${target} PROPERTY ARSNOVA_UNITS_DEFERRED TRUE)
-        cmake_language(EVAL CODE "cmake_language(DEFER CALL arsnova_apply_units [[${target}]])")
-    endif()
-endfunction()
-
-function(arsnova_apply_units target)
-    get_target_property(unit_files ${target} ARSNOVA_UNIT_FILES)
-    get_target_property(named ${target} ARSNOVA_UNIT_SOURCES)
-    list(REMOVE_DUPLICATES unit_files)
-
-    if(named)
-        set(sources ${named})
-    else()
-        get_target_property(listed ${target} SOURCES)
-        get_target_property(interfaces ${target} CXX_MODULE_SET)
-        set(sources "")
-        foreach(source IN LISTS listed interfaces)
-            if(source MATCHES "^\\$<.*:([^:>]+)>$")
-                set(source "${CMAKE_MATCH_1}")
-            elseif(source MATCHES "\\$<" OR NOT source)
-                continue()
-            endif()
-            cmake_path(ABSOLUTE_PATH source BASE_DIRECTORY "${CMAKE_CURRENT_SOURCE_DIR}" NORMALIZE)
-            list(APPEND sources "${source}")
-        endforeach()
-    endif()
-
-    list(TRANSFORM unit_files PREPEND "${ARSNOVA_DRIVER_PREFIX}-fmodule-file=" OUTPUT_VARIABLE options)
-    list(APPEND options -Wno-experimental-header-units)
-    get_property(standard GLOBAL PROPERTY ARSNOVA_STANDARD_TARGET)
-    if(standard)
-        get_target_property(standard_file ${standard} ARSNOVA_STANDARD_FILE)
-        list(APPEND options "${ARSNOVA_DRIVER_PREFIX}-fmodule-file=std=${standard_file}")
-    endif()
-    foreach(source IN LISTS sources)
-        get_property(compile_options SOURCE "${source}" TARGET_DIRECTORY ${target} PROPERTY COMPILE_OPTIONS)
-        get_property(object_depends  SOURCE "${source}" TARGET_DIRECTORY ${target} PROPERTY OBJECT_DEPENDS)
-        list(APPEND compile_options ${options})
-        list(APPEND object_depends ${unit_files})
-        list(REMOVE_DUPLICATES compile_options)
-        list(REMOVE_DUPLICATES object_depends)
-        set_property(SOURCE "${source}" TARGET_DIRECTORY ${target} PROPERTY COMPILE_OPTIONS ${compile_options})
-        set_property(SOURCE "${source}" TARGET_DIRECTORY ${target} PROPERTY OBJECT_DEPENDS ${object_depends})
-    endforeach()
-endfunction()
-
 function(arsnova_module target)
-    cmake_parse_arguments(PARSE_ARGV 1 module "" "MODULE;DIRECTORY;SETUP" "EXCLUDE;UNITS")
+    cmake_parse_arguments(PARSE_ARGV 1 module "" "MODULE;DIRECTORY;SETUP" "EXCLUDE")
     cmake_path(ABSOLUTE_PATH module_DIRECTORY BASE_DIRECTORY "${CMAKE_CURRENT_SOURCE_DIR}" NORMALIZE OUTPUT_VARIABLE directory)
     list(TRANSFORM module_EXCLUDE PREPEND "${CMAKE_CURRENT_SOURCE_DIR}/" REGEX "^[^/]" OUTPUT_VARIABLE excluded)
 
@@ -242,17 +152,445 @@ function(arsnova_module target)
     if(module_SETUP)
         cmake_language(CALL ${module_SETUP} ${target})
     endif()
-    if(module_UNITS)
-        arsnova_use_units(${target} UNITS ${module_UNITS})
+    target_compile_options(${target} PRIVATE $<$<CXX_COMPILER_ID:Clang>:${ARSNOVA_DRIVER_PREFIX}-fmodules-reduced-bmi>)
+    set_target_properties(${target} PROPERTIES CXX_SCAN_FOR_MODULES ON ARSNOVA_MODULE TRUE)
+endfunction()
+
+function(arsnova_build_units)
+    get_property(standard GLOBAL PROPERTY ARSNOVA_STANDARD_TARGET)
+    get_property(candidates DIRECTORY "${CMAKE_SOURCE_DIR}" PROPERTY BUILDSYSTEM_TARGETS)
+    get_property(libraries DIRECTORY "${CMAKE_SOURCE_DIR}" PROPERTY SUBDIRECTORIES)
+    set_property(GLOBAL PROPERTY ARSNOVA_LIBRARY_DIRECTORIES "${libraries}")
+
+    set(targets "")
+    set(headers "")
+    foreach(target IN LISTS candidates)
+        get_target_property(type ${target} TYPE)
+        if(target STREQUAL "${standard}" OR NOT type MATCHES "^(STATIC_LIBRARY|SHARED_LIBRARY|MODULE_LIBRARY|OBJECT_LIBRARY|EXECUTABLE)$")
+            continue()
+        endif()
+        arsnova_read_target(${target})
+        get_target_property(sources ${target} ARSNOVA_IMPORT_SOURCES)
+        if(sources)
+            get_target_property(imported ${target} ARSNOVA_IMPORT_HEADERS)
+            list(APPEND targets ${target})
+            list(APPEND headers ${imported})
+        endif()
+    endforeach()
+    list(REMOVE_DUPLICATES headers)
+
+    foreach(header IN LISTS headers)
+        arsnova_lowest_importer("${header}" "${targets}" importer)
+        arsnova_unit_name("${header}" name)
+        arsnova_header_unit(${name} "${header}" ${importer} "${targets}")
+    endforeach()
+    foreach(header IN LISTS headers)
+        arsnova_unit_name("${header}" name)
+        get_property(imports GLOBAL PROPERTY "ARSNOVA_HEADER_IMPORTS_${name}")
+        arsnova_unit_names("${imports}" units)
+        set_target_properties(${name} PROPERTIES ARSNOVA_UNIT_IMPORTS "${units}")
+        if(units)
+            arsnova_give_units(${name}Object "${units}" "${header}")
+        endif()
+    endforeach()
+
+    foreach(target IN LISTS targets)
+        get_target_property(needed ${target} ARSNOVA_IMPORT_HEADERS)
+        get_target_property(linked ${target} ARSNOVA_LINKED)
+        foreach(library IN LISTS linked)
+            get_target_property(module ${library} ARSNOVA_MODULE)
+            get_target_property(below ${library} ARSNOVA_IMPORT_HEADERS)
+            if(module AND below)
+                list(APPEND needed ${below})
+            endif()
+        endforeach()
+        list(REMOVE_DUPLICATES needed)
+        arsnova_unit_names("${needed}" units)
+        get_target_property(sources ${target} ARSNOVA_IMPORT_SOURCES)
+        target_include_directories(${target} PRIVATE "${ARSNOVA_INCLUDE_DIR}")
+        set_property(SOURCE ${sources} TARGET_DIRECTORY ${target} PROPERTY CXX_SCAN_FOR_MODULES ON)
+        arsnova_give_units(${target} "${units}" "${sources}")
+    endforeach()
+endfunction()
+
+function(arsnova_read_target target)
+    arsnova_link_closure(${target} linked)
+    arsnova_include_path(${target} "${linked}" directories)
+
+    get_target_property(listed ${target} SOURCES)
+    get_target_property(interfaces ${target} CXX_MODULE_SET)
+    get_target_property(base ${target} SOURCE_DIR)
+    set(sources "")
+    set(headers "")
+    foreach(source IN LISTS listed interfaces)
+        if(source MATCHES "^\\$<.*:([^:>]+)>$")
+            set(source "${CMAKE_MATCH_1}")
+        elseif(source MATCHES "\\$<" OR NOT source)
+            continue()
+        endif()
+        if(NOT source MATCHES "\\.(cpp|cc|cxx|cppm|ixx|mm)$")
+            continue()
+        endif()
+        cmake_path(ABSOLUTE_PATH source BASE_DIRECTORY "${base}" NORMALIZE)
+        arsnova_reach("${source}" "${directories}" uses reached)
+        if(uses)
+            list(APPEND sources "${source}")
+            list(APPEND headers ${reached})
+        endif()
+    endforeach()
+
+    set(pending ${headers})
+    set(closure "")
+    while(pending)
+        list(POP_FRONT pending header)
+        if(header IN_LIST closure)
+            continue()
+        endif()
+        list(APPEND closure "${header}")
+        arsnova_unit_name("${header}" name)
+        get_property(known GLOBAL PROPERTY "ARSNOVA_HEADER_IMPORTS_${name}" SET)
+        if(NOT known)
+            arsnova_reach("${header}" "${directories}" uses imports)
+            list(REMOVE_ITEM imports "${header}")
+            set_property(GLOBAL PROPERTY "ARSNOVA_HEADER_IMPORTS_${name}" "${imports}")
+        endif()
+        get_property(imports GLOBAL PROPERTY "ARSNOVA_HEADER_IMPORTS_${name}")
+        list(APPEND pending ${imports})
+    endwhile()
+
+    list(REMOVE_DUPLICATES sources)
+    set_target_properties(${target} PROPERTIES
+            ARSNOVA_IMPORT_SOURCES "${sources}"
+            ARSNOVA_IMPORT_HEADERS "${closure}"
+            ARSNOVA_LINKED "${linked}")
+endfunction()
+
+function(arsnova_link_closure target output)
+    get_target_property(pending ${target} LINK_LIBRARIES)
+    set(visited "")
+    while(pending)
+        list(POP_FRONT pending entry)
+        if(entry MATCHES "^\\$<LINK_GROUP:[^,>]+,(.+)>$")
+            string(REPLACE "," ";" members "${CMAKE_MATCH_1}")
+            list(PREPEND pending ${members})
+            continue()
+        endif()
+        if(entry MATCHES "^\\$<(TARGET_NAME_IF_EXISTS|LINK_ONLY):(.+)>$")
+            set(entry "${CMAKE_MATCH_2}")
+        endif()
+        if(entry MATCHES "\\$<" OR entry MATCHES "^::@" OR NOT TARGET "${entry}")
+            continue()
+        endif()
+        get_target_property(aliased ${entry} ALIASED_TARGET)
+        if(aliased)
+            set(entry ${aliased})
+        endif()
+        if(entry IN_LIST visited)
+            continue()
+        endif()
+        list(APPEND visited ${entry})
+        get_target_property(dependencies ${entry} INTERFACE_LINK_LIBRARIES)
+        if(dependencies)
+            list(APPEND pending ${dependencies})
+        endif()
+    endwhile()
+    set(${output} "${visited}" PARENT_SCOPE)
+endfunction()
+
+function(arsnova_include_path target linked output)
+    get_target_property(pending ${target} INCLUDE_DIRECTORIES)
+    if(NOT pending)
+        set(pending "")
     endif()
+    foreach(library IN LISTS linked)
+        get_target_property(interface ${library} INTERFACE_INCLUDE_DIRECTORIES)
+        if(interface)
+            list(APPEND pending ${interface})
+        endif()
+    endforeach()
+
+    set(directories "")
+    set(expanded "")
+    while(pending)
+        list(POP_FRONT pending entry)
+        if(entry MATCHES "^\\$<BUILD_INTERFACE:(.+)>$")
+            set(entry "${CMAKE_MATCH_1}")
+        elseif(entry MATCHES "^\\$<TARGET_PROPERTY:([^,>]+),INTERFACE_INCLUDE_DIRECTORIES>$" AND TARGET "${CMAKE_MATCH_1}")
+            if(NOT CMAKE_MATCH_1 IN_LIST expanded)
+                list(APPEND expanded ${CMAKE_MATCH_1})
+                get_target_property(interface ${CMAKE_MATCH_1} INTERFACE_INCLUDE_DIRECTORIES)
+                if(interface)
+                    list(PREPEND pending ${interface})
+                endif()
+            endif()
+            continue()
+        endif()
+        if(NOT entry MATCHES "\\$<" AND IS_DIRECTORY "${entry}")
+            list(APPEND directories "${entry}")
+        endif()
+    endwhile()
+    list(APPEND directories "${ARSNOVA_INCLUDE_DIR}")
+    list(REMOVE_DUPLICATES directories)
+    set(${output} "${directories}" PARENT_SCOPE)
+endfunction()
+
+function(arsnova_reach file directories uses_output headers_output)
+    get_property(libraries GLOBAL PROPERTY ARSNOVA_LIBRARY_DIRECTORIES)
+    set(pending "${file}")
+    set(visited "")
+    set(uses FALSE)
+    set(headers "")
+    while(pending)
+        list(POP_FRONT pending current)
+        if(current IN_LIST visited)
+            continue()
+        endif()
+        list(APPEND visited "${current}")
+        arsnova_scan_file("${current}" current_uses imports includes)
+        if(current_uses)
+            set(uses TRUE)
+        endif()
+        cmake_path(GET current PARENT_PATH here)
+        foreach(name IN LISTS imports)
+            arsnova_find_header("${name}" "${here}" "${directories}" found)
+            if(NOT found)
+                list(JOIN directories "\n  " searched)
+                message(FATAL_ERROR "${current}: import \"${name}\" names no header beside the file or on the include path of the target that compiles it:\n  ${searched}")
+            endif()
+            list(APPEND headers "${found}")
+        endforeach()
+        foreach(name IN LISTS includes)
+            arsnova_find_header("${name}" "${here}" "${directories}" found)
+            if(found AND NOT found IN_LIST visited)
+                arsnova_is_library_file("${found}" "${libraries}" library)
+                if(NOT library)
+                    list(APPEND pending "${found}")
+                endif()
+            endif()
+        endforeach()
+    endwhile()
+    list(REMOVE_DUPLICATES headers)
+    set(${uses_output} ${uses} PARENT_SCOPE)
+    set(${headers_output} "${headers}" PARENT_SCOPE)
+endfunction()
+
+function(arsnova_scan_file file uses_output imports_output includes_output)
+    string(MAKE_C_IDENTIFIER "${file}" key)
+    get_property(scanned GLOBAL PROPERTY "ARSNOVA_SCAN_${key}" SET)
+    if(NOT scanned)
+        set(uses FALSE)
+        set(imports "")
+        set(includes "")
+        if(EXISTS "${file}")
+            file(STRINGS "${file}" lines REGEX "^[ \t]*((export[ \t]+)?(import|module)[ \t]|#[ \t]*include[ \t]*\")")
+        else()
+            set(lines "")
+        endif()
+        foreach(line IN LISTS lines)
+            if(line MATCHES "^[ \t]*#[ \t]*include[ \t]*\"([^\"]+)\"")
+                list(APPEND includes "${CMAKE_MATCH_1}")
+            elseif(line MATCHES "^[ \t]*(export[ \t]+)?(import|module)[ \t]")
+                set(uses TRUE)
+                if(line MATCHES "^[ \t]*(export[ \t]+)?import[ \t]*\"([^\"]+)\"")
+                    list(APPEND imports "${CMAKE_MATCH_2}")
+                endif()
+            endif()
+        endforeach()
+        set_property(GLOBAL PROPERTY "ARSNOVA_SCAN_${key}" "${uses}")
+        set_property(GLOBAL PROPERTY "ARSNOVA_SCAN_IMPORTS_${key}" "${imports}")
+        set_property(GLOBAL PROPERTY "ARSNOVA_SCAN_INCLUDES_${key}" "${includes}")
+    endif()
+    get_property(uses     GLOBAL PROPERTY "ARSNOVA_SCAN_${key}")
+    get_property(imports  GLOBAL PROPERTY "ARSNOVA_SCAN_IMPORTS_${key}")
+    get_property(includes GLOBAL PROPERTY "ARSNOVA_SCAN_INCLUDES_${key}")
+    set(${uses_output} ${uses} PARENT_SCOPE)
+    set(${imports_output} "${imports}" PARENT_SCOPE)
+    set(${includes_output} "${includes}" PARENT_SCOPE)
+endfunction()
+
+function(arsnova_find_header name here directories output)
+    set(found "")
+    set(searched "${here}" ${directories})
+    foreach(directory IN LISTS searched)
+        if(EXISTS "${directory}/${name}" AND NOT IS_DIRECTORY "${directory}/${name}")
+            cmake_path(SET found NORMALIZE "${directory}/${name}")
+            break()
+        endif()
+    endforeach()
+    set(${output} "${found}" PARENT_SCOPE)
+endfunction()
+
+function(arsnova_is_library_file file libraries output)
+    set(library FALSE)
+    foreach(directory IN LISTS libraries)
+        cmake_path(IS_PREFIX directory "${file}" NORMALIZE inside)
+        if(inside)
+            set(library TRUE)
+            break()
+        endif()
+    endforeach()
+    set(${output} ${library} PARENT_SCOPE)
+endfunction()
+
+function(arsnova_lowest_importer header targets output)
+    set(importers "")
+    foreach(target IN LISTS targets)
+        get_target_property(imported ${target} ARSNOVA_IMPORT_HEADERS)
+        if(header IN_LIST imported)
+            list(APPEND importers ${target})
+        endif()
+    endforeach()
+    foreach(candidate IN LISTS importers)
+        get_target_property(linked ${candidate} ARSNOVA_LINKED)
+        set(lowest TRUE)
+        foreach(other IN LISTS importers)
+            if(other IN_LIST linked)
+                set(lowest FALSE)
+                break()
+            endif()
+        endforeach()
+        if(lowest)
+            set(${output} ${candidate} PARENT_SCOPE)
+            return()
+        endif()
+    endforeach()
+    list(GET importers 0 first)
+    set(${output} ${first} PARENT_SCOPE)
+endfunction()
+
+function(arsnova_unit_name header output)
+    cmake_path(IS_PREFIX ARSNOVA_INCLUDE_DIR "${header}" NORMALIZE offered)
+    if(offered)
+        cmake_path(RELATIVE_PATH header BASE_DIRECTORY "${ARSNOVA_INCLUDE_DIR}" OUTPUT_VARIABLE relative)
+    else()
+        cmake_path(RELATIVE_PATH header BASE_DIRECTORY "${CMAKE_SOURCE_DIR}" OUTPUT_VARIABLE relative)
+    endif()
+    string(MAKE_C_IDENTIFIER "ArsNovaUnit_${relative}" name)
+    set(${output} ${name} PARENT_SCOPE)
+endfunction()
+
+function(arsnova_unit_names headers output)
+    set(names "")
+    foreach(header IN LISTS headers)
+        arsnova_unit_name("${header}" name)
+        list(APPEND names ${name})
+    endforeach()
+    set(${output} "${names}" PARENT_SCOPE)
+endfunction()
+
+function(arsnova_header_unit name header importer users)
+    if(NOT CMAKE_CXX_COMPILER_ID STREQUAL "Clang")
+        message(FATAL_ERROR "ArsNova builds header units with Clang only; ${CMAKE_CXX_COMPILER_ID} is configured, and ${header} is imported.")
+    endif()
+
+    add_library(${name}Object OBJECT "${header}")
+    foreach(property IN ITEMS CXX_STANDARD CXX_STANDARD_REQUIRED CXX_EXTENSIONS POSITION_INDEPENDENT_CODE
+            CXX_VISIBILITY_PRESET VISIBILITY_INLINES_HIDDEN MSVC_RUNTIME_LIBRARY)
+        get_property(given TARGET ${importer} PROPERTY ${property} SET)
+        if(given)
+            get_target_property(value ${importer} ${property})
+            set_property(TARGET ${name}Object PROPERTY ${property} "${value}")
+        endif()
+    endforeach()
+    set_target_properties(${name}Object PROPERTIES CXX_SCAN_FOR_MODULES OFF)
+    target_compile_features(${name}Object PRIVATE $<TARGET_PROPERTY:${importer},COMPILE_FEATURES>)
+    target_compile_definitions(${name}Object PRIVATE $<TARGET_PROPERTY:${importer},COMPILE_DEFINITIONS>)
+    target_compile_options(${name}Object PRIVATE $<TARGET_PROPERTY:${importer},COMPILE_OPTIONS>)
+    target_include_directories(${name}Object PRIVATE $<TARGET_PROPERTY:${importer},INCLUDE_DIRECTORIES> "${ARSNOVA_INCLUDE_DIR}")
+
+    get_target_property(linked ${importer} ARSNOVA_LINKED)
+    foreach(library IN LISTS linked)
+        get_target_property(type ${library} TYPE)
+        get_target_property(imported ${library} IMPORTED)
+        if(type STREQUAL "INTERFACE_LIBRARY" OR imported OR library IN_LIST users)
+            continue()
+        endif()
+        arsnova_link_closure(${library} below)
+        set(independent TRUE)
+        foreach(user IN LISTS users)
+            if(user IN_LIST below)
+                set(independent FALSE)
+                break()
+            endif()
+        endforeach()
+        if(independent)
+            add_dependencies(${name}Object ${library})
+        endif()
+    endforeach()
+
+    set(prefix "${ARSNOVA_DRIVER_PREFIX}")
+    set_source_files_properties("${header}" TARGET_DIRECTORY ${name}Object PROPERTIES
+            LANGUAGE CXX
+            COMPILE_OPTIONS "${prefix}-fmodule-header=user;${prefix}-xc++-header;-Wno-unused-command-line-argument;-Wno-experimental-header-units")
+    get_property(standard GLOBAL PROPERTY ARSNOVA_STANDARD_TARGET)
+    if(standard)
+        get_target_property(standard_file  ${standard} ARSNOVA_STANDARD_FILE)
+        get_target_property(standard_stamp ${standard} ARSNOVA_STANDARD_STAMP)
+        add_dependencies(${name}Object ${standard}Ready)
+        set_property(SOURCE "${header}" TARGET_DIRECTORY ${name}Object APPEND PROPERTY COMPILE_OPTIONS "${prefix}-fmodule-file=std=${standard_file}")
+        set_property(SOURCE "${header}" TARGET_DIRECTORY ${name}Object APPEND PROPERTY OBJECT_DEPENDS "${standard_stamp}")
+    endif()
+
+    set(unit_file "${CMAKE_BINARY_DIR}/ArsNova/${name}.pcm")
+    add_custom_command(OUTPUT "${unit_file}"
+            COMMAND ${CMAKE_COMMAND} -E copy_if_different "$<TARGET_OBJECTS:${name}Object>" "${unit_file}"
+            DEPENDS "$<TARGET_OBJECTS:${name}Object>"
+            VERBATIM)
+    add_custom_target(${name} DEPENDS "${unit_file}")
+    set_target_properties(${name} PROPERTIES ARSNOVA_UNIT_FILE "${unit_file}")
+endfunction()
+
+function(arsnova_give_units target units sources)
+    set(pending ${units})
+    set(visited "")
+    set(unit_files "")
+    while(pending)
+        list(POP_FRONT pending unit)
+        if(unit IN_LIST visited)
+            continue()
+        endif()
+        list(APPEND visited ${unit})
+        get_target_property(unit_file ${unit} ARSNOVA_UNIT_FILE)
+        get_target_property(imports ${unit} ARSNOVA_UNIT_IMPORTS)
+        list(APPEND unit_files "${unit_file}")
+        if(imports)
+            list(APPEND pending ${imports})
+        endif()
+        add_dependencies(${target} ${unit})
+    endwhile()
+
+    list(TRANSFORM unit_files PREPEND "${ARSNOVA_DRIVER_PREFIX}-fmodule-file=" OUTPUT_VARIABLE options)
+    list(APPEND options -Wno-experimental-header-units)
+    get_property(standard GLOBAL PROPERTY ARSNOVA_STANDARD_TARGET)
+    if(standard)
+        get_target_property(standard_file ${standard} ARSNOVA_STANDARD_FILE)
+        list(APPEND options "${ARSNOVA_DRIVER_PREFIX}-fmodule-file=std=${standard_file}")
+    endif()
+    foreach(source IN LISTS sources)
+        get_property(compile_options SOURCE "${source}" TARGET_DIRECTORY ${target} PROPERTY COMPILE_OPTIONS)
+        get_property(object_depends  SOURCE "${source}" TARGET_DIRECTORY ${target} PROPERTY OBJECT_DEPENDS)
+        list(APPEND compile_options ${options})
+        list(APPEND object_depends ${unit_files})
+        list(REMOVE_DUPLICATES compile_options)
+        list(REMOVE_DUPLICATES object_depends)
+        set_property(SOURCE "${source}" TARGET_DIRECTORY ${target} PROPERTY COMPILE_OPTIONS ${compile_options})
+        set_property(SOURCE "${source}" TARGET_DIRECTORY ${target} PROPERTY OBJECT_DEPENDS ${object_depends})
+    endforeach()
 endfunction()
 
 function(arsnova_checks)
     cmake_parse_arguments(PARSE_ARGV 0 checks "" "LAYERS;ROOT" "HEADERS")
     find_package(Python3 3.9 REQUIRED COMPONENTS Interpreter)
     set(tools "${ARSNOVA_CMAKE_DIR}")
-    add_test(NAME LayerFixtures COMMAND "${Python3_EXECUTABLE}" "${tools}/TestLayers.py")
-    add_test(NAME SourceLayers COMMAND "${Python3_EXECUTABLE}" "${tools}/CheckLayers.py" --check --root "${checks_ROOT}" --layers "${checks_LAYERS}")
-    add_test(NAME HeaderOverviews COMMAND "${Python3_EXECUTABLE}" "${tools}/CheckHeaderOverviews.py" ${checks_HEADERS})
-    add_test(NAME HeaderOverviewFixtures COMMAND "${Python3_EXECUTABLE}" "${tools}/TestHeaderOverviews.py")
+    if(NOT checks_ROOT)
+        set(checks_ROOT "${CMAKE_SOURCE_DIR}")
+    endif()
+    if(checks_LAYERS)
+        add_test(NAME LayerFixtures COMMAND "${Python3_EXECUTABLE}" "${tools}/TestLayers.py")
+        add_test(NAME SourceLayers COMMAND "${Python3_EXECUTABLE}" "${tools}/CheckLayers.py" --check --root "${checks_ROOT}" --layers "${checks_LAYERS}")
+    endif()
+    if(checks_HEADERS)
+        add_test(NAME HeaderOverviews COMMAND "${Python3_EXECUTABLE}" "${tools}/CheckHeaderOverviews.py" ${checks_HEADERS})
+        add_test(NAME HeaderOverviewFixtures COMMAND "${Python3_EXECUTABLE}" "${tools}/TestHeaderOverviews.py")
+    endif()
 endfunction()
