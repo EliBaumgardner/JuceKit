@@ -1,27 +1,17 @@
-# C++20 named modules for a project built with JuceKit's tooling, with Clang or MSVC: the standard
-# library's own module and one static library per module, each found by its module lines. Including
-# this file also includes HeaderUnits.cmake, since a module file takes a library's headers as header
-# units.
+# Declares C++20 named modules by hand. Includes HeaderUnits.cmake.
 #
 #   jucekit_standard_library(<target> [SETUP <function>])
-#       std, the C++ standard library's own module, built from the source the library ships, in
-#       place of the one CMake can build itself (CMAKE_CXX_MODULE_STD is turned off in the caller's
-#       scope). A header unit is given this module's compiled form, so a header that starts with
-#       `import std;` takes its standard declarations from it.
+#       Builds the std module from the source the C++ library ships (found through
+#       CMAKE_CXX_STDLIB_MODULES_JSON) instead of CMake's own, and turns CMAKE_CXX_MODULE_STD off.
 #   jucekit_module(<target> MODULE <name> DIRECTORY <dir> [EXCLUDE <file>...] [SETUP <function>])
-#       A static library holding every .cpp and .cppm under <dir> whose module declaration names
-#       <name>, so a file whose first module line names another module, or no module, is left out.
-#       The module's interface partitions are re-exported through a generated partition,
-#       <name>:Exports, which the primary interface imports with `export import :Exports;`.
-#       A file added or removed is found by the next build; a file whose module line is changed
-#       to another module, or from an internal partition to an exported one, needs CMake run again.
+#       A static library of every .cpp and .cppm under <dir> whose module line names <name>.
+#       It writes the partition <name>:Exports, which re-exports every exported partition; the
+#       primary interface contains `export import :Exports;`. Adding or removing a file needs no
+#       CMake run; moving a file to another module, or between internal and exported, does.
 #
-# SETUP names a function of the project that takes a target and applies the settings every module
-# of the project shares: its language level, warnings, include folders, position-independent code,
-# visibility. What modules need of the build JuceKit sets itself: a module's files and every file of
-# the project that imports or declares a module are scanned for modules, and Clang writes a
-# module's interface in its reduced form (-fmodules-reduced-bmi). A project may turn scanning off
-# by default (CMAKE_CXX_SCAN_FOR_MODULES OFF) before it adds libraries that use no modules.
+# SETUP is a project function that takes a target and applies the project's shared settings
+# (language level, warnings, include folders). JuceKit sets what modules need: module scanning for
+# every file that imports or declares a module, and Clang's -fmodules-reduced-bmi.
 
 include_guard(GLOBAL)
 

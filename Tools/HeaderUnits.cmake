@@ -1,34 +1,21 @@
-# Header units for a project built with JuceKit's tooling. Included by Modules.cmake; a project of
-# plain translation units that imports headers may include it alone.
+# Builds each header that a project file imports with `import "<file>";` (a header unit). Unlike a
+# module, a header unit carries its macros, so this is how a module file uses a library's headers.
+# Modules.cmake includes this file; a project without modules may include it alone.
 #
-# Header units. A file imports a header as a header unit with `import "<file>";`. Unlike a named
-# module, a header unit carries the header's macros (jassert, JUCE_WINDOWS) and its internal
-# constants (juce::Colours), so it is how a module file takes a library's headers;
-# `import "JuceKit/StandardMacros.h";` gives the standard library's macros (assert, errno, INT_MAX,
-# va_start), which `import std;` cannot carry. When the top-level CMakeLists.txt has finished,
-# JuceKit reads the sources of every target it defines, and the project headers they include, for
-# these imports, and builds each header they name once:
-#   - The header is found as the compiler finds it: beside the importing file, then on the include
-#     path the target has from its own settings and the libraries it links, which also holds
-#     JuceKit/StandardMacros.h. An import that names no header stops CMake with the file and the
-#     folders searched.
-#   - The unit is compiled with the settings of its lowest importer, the importing target that links
-#     no other target importing it, since the compiler refuses a unit built with other language
-#     settings. It finds its library's headers and definitions through what that target links, and
-#     is built after those libraries, so a header one of them generates exists.
-#   - A file that imports or declares a module is given every unit it reaches and the units of the
-#     modules its target links, whose compiled interfaces refer to them. A file with neither, such
-#     as JUCE's wrapper sources, is given none. A source's options are kept per directory, so a file
-#     two targets compile is given the units of both.
-# A header that imports another re-exports it with `export import "<file>";`, since a plain import
-# inside a header unit reaches no one who imports the unit. A header whose includes reach the C++
-# library starts with `import std;`: clang otherwise keeps the header's own copy of std::string and
-# the like, and a file that imports std but reaches the unit only through another module's partition
-# is refused those definitions. Clang calls header units experimental and warns at each import; the
-# warning is turned off here. The imports are read when CMake runs, so the first import of a header
-# that no file imported before needs CMake run again; a further file importing it does not.
-# The folders the top-level CMakeLists.txt adds with add_subdirectory, such as JUCE's, hold
-# libraries: their targets are not read, and neither are the headers in them a project file includes.
+# After the top-level CMakeLists.txt finishes, every target it defines is read for these imports:
+#   - Each header is found the way the compiler finds it: next to the importing file, then on the
+#     target's include path. A header that is not found stops CMake and lists where it looked.
+#   - Each header is compiled once, with the settings of the lowest target that imports it, because
+#     the compiler rejects a unit built with different settings.
+#   - Each file that imports or declares a module is given the units it imports and the units of
+#     the modules its target links.
+# Notes:
+#   - A header that imports another writes `export import "<file>";`, or its importers miss it.
+#   - A header that reaches the standard library starts with `import std;`, so its standard types
+#     match the std module's.
+#   - The first import of a new header needs a CMake run; later imports of it do not.
+#   - Targets added with add_subdirectory (JUCE, other libraries) are not read.
+#   - Clang's warning that header units are experimental is turned off.
 
 include_guard(GLOBAL)
 

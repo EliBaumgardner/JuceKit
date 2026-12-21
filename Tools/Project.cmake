@@ -1,15 +1,13 @@
-# A project's modules listed in JuceKit.json instead of declared one by one. Includes Modules.cmake.
+# Builds the modules JuceKit.json lists. Includes Modules.cmake.
 #
 #   jucekit_project([CONFIG <file>] [SETUP <function>])
-#       Every module JuceKit.json (or <file>) lists under "modules", each declared with
-#       jucekit_module, with the std module built by jucekit_standard_library as
-#       <project>Standard and linked by each. A module is listed by its name with "folder", the
-#       folder its files are in, and may add "uses" (modules or targets it imports and its users
-#       see), "privateUses" (the same, hidden from its users) and "exclude" (files of the folder
-#       left out). Its target is its name without the dots (App.Core is AppCore). A module taken out
-#       of the file is no longer built; its files are left as they are. Editing the file re-runs
-#       CMake at the next build. SETUP is applied to each module after C++23 is asked for.
-#       Tools/Init.cmake writes a starting file from the modules a project already has.
+#       Reads JuceKit.json (or <file>) and declares each module under "modules" with
+#       jucekit_module. Each entry has "folder" and may have "uses" (modules or targets its users
+#       also get), "privateUses" (the same, kept from its users) and "exclude" (files left out).
+#       The target is the module name without dots (App.Core is AppCore); two modules that would
+#       get the same target name stop CMake. Every module links <project>Standard, the std module.
+#       SETUP runs on each module after C++23 is set. Editing the file makes the next build run
+#       CMake again; removing a module stops building it and leaves its files.
 
 include_guard(GLOBAL)
 

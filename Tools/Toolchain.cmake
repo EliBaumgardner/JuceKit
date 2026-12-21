@@ -1,31 +1,22 @@
-# The compiler a project of C++20 named modules is built with, named by a project's root
-# CMakeLists.txt as its toolchain before project() unless another toolchain file is given. CMake can
-# order a build of named modules only with a compiler whose dependency scanner it supports, and
-# JuceKit's header units need Clang or MSVC, so each system is given one:
-#   - macOS: upstream LLVM Clang 19 or later (the first to accept -fmodules-reduced-bmi), from
-#     Homebrew. Apple's clang cannot scan named modules and Xcode ships no clang-scan-deps.
-#   - Linux: LLVM Clang 19 or later with LLVM's libc++ 18.1.2 or later, the first libc++ CMake builds
+# Picks the compiler for a project of C++20 named modules. A project names this file as its
+# toolchain before project(), unless another toolchain is given. CMake can build named modules only
+# with a compiler whose dependency scanner it supports, and header units need Clang or MSVC:
+#   - macOS: Homebrew's LLVM Clang 19 or later. Apple's clang cannot scan named modules.
+#   - Linux: Clang 19 or later with libc++ 18.1.2 or later, the first libc++ CMake builds
 #     `import std;` from.
-#   - Windows: MSVC (cl.exe) from Visual Studio 2022 17.6 or later, run from a developer prompt so
-#     the compiler and its std module source are found. JUCE does not build with MinGW.
-# LLVM_ROOT points at another LLVM install than the one found. The generator is Ninja (the presets
-# that Init.cmake writes choose it); when Ninja is not on PATH, the copies Homebrew and CLion
-# install are looked for.
+#   - Windows: MSVC (cl.exe) from Visual Studio 2022 17.6 or later, run from a developer prompt.
+#     JUCE does not build with MinGW.
+# LLVM_ROOT points at a different LLVM install. Ninja is the generator; when it is not on PATH, the
+# copies Homebrew and CLion install are used.
 #
-# macOS. A program is compiled against LLVM's own C++ library headers and still runs against the C++
-# library macOS ships (/usr/lib/libc++.1.dylib). The headers mark what each macOS release's library
-# has, so naming something the deployment target's library lacks fails to compile, never at run
-# time. LLVM also brings the std module's source, which the SDK does not;
-# CMAKE_CXX_STDLIB_MODULES_JSON names the file that says where it is, and jucekit_standard_library
-# in JuceKit.cmake builds the module from it. The linker is the system's, named outright so that no
-# other ld on PATH is picked up. The archiver is LLVM's, named outright too: a Release build links
-# with LTO, and an archive of LLVM bitcode written by another ar on PATH (a GNU ar writes a symbol
-# table the system linker cannot read) fails to link.
+# macOS: programs compile against LLVM's C++ headers and run against the C++ library macOS ships;
+# the headers reject anything the deployment target's library lacks. LLVM also ships the std
+# module's source, which CMAKE_CXX_STDLIB_MODULES_JSON points to. The system linker and LLVM's
+# archiver are named outright, so another ld or ar on PATH is not used (a GNU ar breaks LTO links).
 #
-# Linux. A compiler, std manifest or flags passed on the command line (or in CXX) are kept; otherwise
-# the newest clang++ on PATH is used. The compiler is told to use libc++ (-stdlib=libc++), and the
-# std module's manifest is the one that compiler reports for it, or the one in the lib folder beside
-# it. LLVM's archiver is used when it sits beside the compiler.
+# Linux: a compiler, std manifest or flags given on the command line (or in CXX) are kept;
+# otherwise the newest clang++ on PATH is used, with -stdlib=libc++ and the std manifest that
+# compiler reports. LLVM's archiver is used when it is next to the compiler.
 
 if(CMAKE_GENERATOR MATCHES "Ninja" AND NOT CMAKE_MAKE_PROGRAM)
     file(GLOB clion_ninja LIST_DIRECTORIES true "/Applications/CLion*.app/Contents/bin/ninja/mac/*")

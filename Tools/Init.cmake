@@ -1,22 +1,18 @@
-# Sets a project up to build with JuceKit's tooling. Run it in the project's folder:
+# Sets a project up to use JuceKit's tools. Run it in the project folder:
 #
 #     cmake -P <JuceKit>/Tools/Init.cmake
 #
-# It only adds what is missing, never overwrites or deletes a file, and can be run again:
-#   - JuceKit.json, the list of the project's modules that jucekit_project reads: each module whose
-#     primary interface (a file whose first module line is `export module <name>;`) is found under
-#     the project folder, with the folder it is in and the other found modules its folder imports.
-#     A project with no module is given one, <project>.Core, in Source/Core.
-#   - CMakePresets.json, with a debug and a release preset that build with Ninja into
-#     cmake-build-debug and cmake-build-release (`cmake --preset debug`, then
-#     `cmake --build --preset debug`).
-#   - CMakeLists.txt, written whole when there is none. An existing one is given the toolchain line
-#     before project() and the include of JuceKit.cmake and jucekit_project() after it. One that
-#     already calls JuceKit's functions is left as it is, and when it declares its modules itself
-#     (jucekit_module), no JuceKit.json is written, since nothing would read it. The JUCEKIT_PATH
-#     it writes is relative to the project when JuceKit is inside the project or one folder up,
-#     so it holds in every clone, and absolute otherwise.
-# Folders whose name starts with a dot, the build folders (build, cmake-build-*, out, _deps),
+# It writes only files that are missing, never deletes anything, and is safe to run again:
+#   - JuceKit.json: each module found under the project (a file starting `export module <name>;`),
+#     with its folder and the other found modules it imports. With none found, <project>.Core in
+#     Source/Core.
+#   - CMakePresets.json: debug and release builds with Ninja into cmake-build-debug and
+#     cmake-build-release.
+#   - CMakeLists.txt: written when missing. An existing one gets the toolchain line before
+#     project() and the include of JuceKit.cmake and jucekit_project() after it. One that already
+#     uses JuceKit is left alone; one that calls jucekit_module itself gets no JuceKit.json.
+# JUCEKIT_PATH is written relative to the project when JuceKit is inside it or next to it, and
+# as an absolute path otherwise. Hidden folders, build folders (build, cmake-build-*, out, _deps),
 # External and JuceKit itself are not searched for modules.
 
 cmake_minimum_required(VERSION 3.28)
