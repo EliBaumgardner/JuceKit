@@ -1,0 +1,31 @@
+# Sets up and builds Tools/Tests/Project the way a user would, from a copy in a scratch folder:
+#
+#     cmake -DWORK=<empty scratch folder> -P Tools/Tests/TestProject.cmake
+#
+# It copies the project, runs Init.cmake in it, then configures with the debug preset Init wrote,
+# builds and runs the project's test. Any step that fails stops it with that step's output. JuceKit's
+# CI runs it on macOS, Linux and Windows.
+
+cmake_minimum_required(VERSION 3.28)
+
+if(NOT WORK)
+    message(FATAL_ERROR "Pass -DWORK=<empty scratch folder>.")
+endif()
+
+cmake_path(GET CMAKE_CURRENT_LIST_DIR PARENT_PATH tools)
+set(project "${WORK}/Project")
+file(REMOVE_RECURSE "${project}")
+file(COPY "${CMAKE_CURRENT_LIST_DIR}/Project" DESTINATION "${WORK}")
+
+function(run)
+    execute_process(COMMAND ${ARGN} WORKING_DIRECTORY "${project}" RESULT_VARIABLE result)
+    if(NOT result EQUAL 0)
+        message(FATAL_ERROR "failed (${result}): ${ARGN}")
+    endif()
+endfunction()
+
+run("${CMAKE_COMMAND}" -P "${tools}/Init.cmake")
+run("${CMAKE_COMMAND}" --preset debug)
+run("${CMAKE_COMMAND}" --build --preset debug)
+run("${CMAKE_CTEST_COMMAND}" --test-dir cmake-build-debug --output-on-failure)
+message(STATUS "The test project was set up, built and run.")

@@ -1,0 +1,60 @@
+name: tools
+
+permissions:
+  contents: read
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  checks:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Test the layer and header-overview checks
+        run: |
+          python3 -B Tools/Tests/TestLayers.py
+          python3 -B Tools/Tests/TestHeaderOverviews.py
+
+  project:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - system: macos
+            runner: macos-15
+          - system: linux
+            runner: ubuntu-26.04
+          - system: windows
+            runner: windows-2025
+    runs-on: ${{ matrix.runner }}
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Install Homebrew LLVM and Ninja
+        if: matrix.system == 'macos'
+        run: brew install llvm ninja
+
+      - name: Install Clang, libc++ and Ninja
+        if: matrix.system == 'linux'
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y clang-21 clang-tools-21 libc++-21-dev libc++abi-21-dev ninja-build
+
+      - name: Open the Visual Studio developer prompt
+        if: matrix.system == 'windows'
+        uses: ilammy/msvc-dev-cmd@v1
+
+      - name: Set up, build and run the test project the way a user would
+        shell: bash
+        run: cmake -DWORK="$RUNNER_TEMP/jucekit" -P Tools/Tests/TestProject.cmake

@@ -13,7 +13,9 @@
 #   - CMakeLists.txt, written whole when there is none. An existing one is given the toolchain line
 #     before project() and the include of JuceKit.cmake and jucekit_project() after it. One that
 #     already calls JuceKit's functions is left as it is, and when it declares its modules itself
-#     (jucekit_module), no JuceKit.json is written, since nothing would read it.
+#     (jucekit_module), no JuceKit.json is written, since nothing would read it. The JUCEKIT_PATH
+#     it writes is relative to the project when JuceKit is inside the project or one folder up,
+#     so it holds in every clone, and absolute otherwise.
 # Folders whose name starts with a dot, the build folders (build, cmake-build-*, out, _deps),
 # External and JuceKit itself are not searched for modules.
 
@@ -21,12 +23,11 @@ cmake_minimum_required(VERSION 3.28)
 
 set(root "${CMAKE_CURRENT_SOURCE_DIR}")
 cmake_path(GET CMAKE_CURRENT_LIST_DIR PARENT_PATH jucekit)
-cmake_path(IS_PREFIX root "${jucekit}" NORMALIZE inside)
-if(inside)
-    cmake_path(RELATIVE_PATH jucekit BASE_DIRECTORY "${root}" OUTPUT_VARIABLE jucekit_relative)
-    set(jucekit_path "\${CMAKE_CURRENT_SOURCE_DIR}/${jucekit_relative}")
-else()
+cmake_path(RELATIVE_PATH jucekit BASE_DIRECTORY "${root}" OUTPUT_VARIABLE jucekit_relative)
+if(IS_ABSOLUTE "${jucekit_relative}" OR jucekit_relative MATCHES "^\\.\\./\\.\\./")
     set(jucekit_path "${jucekit}")
+else()
+    set(jucekit_path "\${CMAKE_CURRENT_SOURCE_DIR}/${jucekit_relative}")
 endif()
 
 set(lists_file "${root}/CMakeLists.txt")
@@ -184,7 +185,7 @@ else()
     if(NOT project_line MATCHES "\n$")
         string(APPEND project_line "\n")
     endif()
-    if(before)
+    if(before AND NOT before MATCHES "\n\n$")
         string(APPEND before "\n")
     endif()
     file(WRITE "${lists_file}" "${before}${toolchain_lines}\n${project_line}\n${project_lines}${after}")

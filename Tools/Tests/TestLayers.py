@@ -8,7 +8,7 @@ import tempfile
 import unittest
 
 
-CHECKER = Path(__file__).resolve().with_name("CheckLayers.py")
+CHECKER = Path(__file__).resolve().parent.parent / "CheckLayers.py"
 
 
 class LayerTests(unittest.TestCase):

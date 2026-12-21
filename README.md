@@ -103,17 +103,20 @@ Taking a module out of the file stops building it and leaves its files as they a
 | File | What it does |
 |---|---|
 | `Tools/Init.cmake` | the setup command above |
-| `Tools/JuceKit.cmake` | the CMake functions; its opening comment documents each argument and how header units are built |
+| `Tools/JuceKit.cmake` | takes every part below at once; this is the file `Init.cmake` names |
+| `Tools/Project.cmake` | `jucekit_project`, which declares the modules `JuceKit.json` lists; takes `Modules.cmake` |
+| `Tools/Modules.cmake` | `jucekit_standard_library` and `jucekit_module`, to declare modules by hand; takes `HeaderUnits.cmake` |
+| `Tools/HeaderUnits.cmake` | builds each header a file imports as a header unit (see *How header units are built*) |
+| `Tools/Checks.cmake` | `jucekit_checks`; needs none of the other files |
 | `Tools/Toolchain.cmake` | picks the compiler: Homebrew's LLVM on macOS (Apple's clang cannot scan named modules), Clang with libc++ on Linux, MSVC on Windows; it also finds Ninja when it is not on `PATH` |
 | `Tools/Include/JuceKit/StandardMacros.h` | the standard library's macros (`assert`, `errno`, `INT_MAX`, `LC_ALL`), which `import std;` cannot carry |
 | `Tools/CheckLayers.py` | reports a dependency cycle between source folders, a library header a folder may not use (reached directly or through a header it imports), and a use of a declaration exported only for tests |
 | `Tools/CheckHeaderOverviews.py` | checks that each header and module interface opens with an overview block |
-| `Tools/TestLayers.py`, `Tools/TestHeaderOverviews.py` | the two checks' own tests |
-| `CMake/LLVMToolchain.cmake` | forwards to `Tools/Toolchain.cmake` for build folders configured before the tools moved, which still name it; a new project never does |
+| `Tools/Tests/` | JuceKit's own tests, which JuceKit's CI runs: the two checks' tests, and `TestProject.cmake`, which sets up and builds the small project in `Tools/Tests/Project/` the way a user would |
 
 ### Using the functions directly
 
-A project that wants the functions without `JuceKit.json`, for example to set each module up differently, includes `JuceKit.cmake` and calls them itself:
+A project that wants the functions without `JuceKit.json`, for example to set each module up differently, includes `JuceKit.cmake` (or only `Modules.cmake`) and calls them itself. Each file's opening comment documents its functions' arguments.
 
 1. Before `project()`, name `Tools/Toolchain.cmake` as the toolchain unless another one is given.
 2. After `project()`, add the third-party libraries, then include `JuceKit.cmake`. To spare those libraries the module scan, set `CMAKE_CXX_SCAN_FOR_MODULES` to `OFF` before adding them. JuceKit still scans every file of the project that uses modules.
@@ -186,7 +189,7 @@ Targets in folders added with `add_subdirectory` are not read, and neither are t
 
 ### Checks
 
-`jucekit_checks(LAYERS <file>)` registers `SourceLayers` and `LayerFixtures`. `HEADERS <dir>...` registers `HeaderOverviews` and `HeaderOverviewFixtures`. A project may register either check, or both. The layer check also runs by hand with `python3 <JuceKit>/Tools/CheckLayers.py --check --layers CMake/layers.json`.
+`jucekit_checks(LAYERS <file>)` registers `SourceLayers`, and `HEADERS <dir>...` registers `HeaderOverviews`. A project may register either check, or both, and may include `Tools/Checks.cmake` alone to use them without the rest of the tools. The layer check also runs by hand with `python3 <JuceKit>/Tools/CheckLayers.py --check --layers CMake/layers.json`.
 
 The layers file is JSON:
 
