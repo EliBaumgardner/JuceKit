@@ -4,7 +4,7 @@
 #include <vector>
 #include "../Theme/Theme.h"
 
-namespace JuceKitUI
+namespace KitUI
 {
 
 class Bar : public juce::Component

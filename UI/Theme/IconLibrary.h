@@ -13,7 +13,7 @@
     constructor.
 */
 
-namespace JuceKitUI
+namespace KitUI
 {
 
 class IconLibrary

@@ -4,7 +4,7 @@
 
 #include <functional>
 
-namespace JuceKitUI
+namespace KitUI
 {
 
 class ScaledView : public juce::Component, private juce::ChangeListener

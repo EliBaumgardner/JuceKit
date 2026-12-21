@@ -16,7 +16,7 @@
     text can be read back joined into one string, for copying.
 */
 
-namespace JuceKitUI
+namespace KitUI
 {
 
 class LogConsoleView : public juce::Component, private juce::ScrollBar::Listener

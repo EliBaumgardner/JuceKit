@@ -19,7 +19,7 @@
     repaints.
 */
 
-namespace JuceKitUI
+namespace KitUI
 {
 
 class BottomDrawer : public juce::Component

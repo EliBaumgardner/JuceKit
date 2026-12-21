@@ -9,7 +9,7 @@
 #include <ranges>
 #include <utility>
 
-namespace JuceKitUI
+namespace KitUI
 {
 
 namespace

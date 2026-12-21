@@ -8,7 +8,7 @@
 #include <functional>
 #include <memory>
 
-namespace JuceKitUI
+namespace KitUI
 {
 
 class PopupWindow : public juce::DocumentWindow

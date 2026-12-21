@@ -19,7 +19,7 @@
     through CanvasDocument in an undo transaction.
 */
 
-namespace JuceKitUI
+namespace KitUI
 {
 
 class CanvasNode;

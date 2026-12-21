@@ -4,7 +4,7 @@
 
 #include <algorithm>
 
-namespace JuceKitUI
+namespace KitUI
 {
 
 PianoKeyboard::PianoKeyboard()

@@ -2,7 +2,7 @@
 
 #include "../Theme/CustomLookAndFeel.h"
 
-namespace JuceKitUI
+namespace KitUI
 {
 
 FilePage::FilePage(const Theme& theme)

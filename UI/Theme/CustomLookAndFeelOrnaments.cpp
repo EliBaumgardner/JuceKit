@@ -1,6 +1,6 @@
 #include "CustomLookAndFeel.h"
 
-namespace JuceKitUI
+namespace KitUI
 {
 
 void CustomLookAndFeel::drawStrokeSymbol(juce::Graphics& graphics, juce::Rectangle<float> bounds, const std::vector<SymbolStroke>& strokes)

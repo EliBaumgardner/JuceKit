@@ -10,18 +10,18 @@ if(NOT COMMAND juce_add_binary_data)
     message(FATAL_ERROR "JuceKit is added after JUCE by the project that uses it")
 endif()
 
-juce_add_binary_data(JuceKitUIFonts
-        HEADER_NAME JuceKitUIFonts.h
-        NAMESPACE JuceKitUIFonts
+juce_add_binary_data(KitUIFonts
+        HEADER_NAME KitUIFonts.h
+        NAMESPACE KitUIFonts
         SOURCES
         ${CMAKE_CURRENT_SOURCE_DIR}/Resources/Fonts/Geist-Regular.ttf
         ${CMAKE_CURRENT_SOURCE_DIR}/Resources/Fonts/Geist-SemiBold.ttf
         ${CMAKE_CURRENT_SOURCE_DIR}/Resources/Fonts/GeistMono-Regular.ttf
 )
 
-juce_add_binary_data(JuceKitUIIcons
-        HEADER_NAME JuceKitUIIcons.h
-        NAMESPACE JuceKitUIIcons
+juce_add_binary_data(KitUIIcons
+        HEADER_NAME KitUIIcons.h
+        NAMESPACE KitUIIcons
         SOURCES
         ${CMAKE_CURRENT_SOURCE_DIR}/Resources/Icons/Add.svg
         ${CMAKE_CURRENT_SOURCE_DIR}/Resources/Icons/Arrow.svg
@@ -72,9 +72,9 @@ juce_add_binary_data(JuceKitUIIcons
         ${CMAKE_CURRENT_SOURCE_DIR}/Resources/Icons/Wave.svg
 )
 
-add_library(JuceKitUI INTERFACE)
+add_library(KitUI INTERFACE)
 
-target_sources(JuceKitUI INTERFACE
+target_sources(KitUI INTERFACE
         ${CMAKE_CURRENT_SOURCE_DIR}/UI/Menus/MenuFieldRow.cpp
         ${CMAKE_CURRENT_SOURCE_DIR}/UI/Canvas/GridMultiplier.cpp
         ${CMAKE_CURRENT_SOURCE_DIR}/UI/OwnedWindows.cpp
@@ -139,17 +139,17 @@ target_sources(JuceKitUI INTERFACE
 )
 
 if (APPLE)
-    target_sources(JuceKitUI INTERFACE ${CMAKE_CURRENT_SOURCE_DIR}/UI/OwnedWindows.mm)
+    target_sources(KitUI INTERFACE ${CMAKE_CURRENT_SOURCE_DIR}/UI/OwnedWindows.mm)
 else ()
-    target_sources(JuceKitUI INTERFACE ${CMAKE_CURRENT_SOURCE_DIR}/UI/OwnedWindowsOther.cpp)
+    target_sources(KitUI INTERFACE ${CMAKE_CURRENT_SOURCE_DIR}/UI/OwnedWindowsOther.cpp)
 endif ()
 
-file(GLOB JuceKitUIVtermSources CONFIGURE_DEPENDS ${CMAKE_CURRENT_SOURCE_DIR}/External/libvterm/src/*.c)
+file(GLOB KitUIVtermSources CONFIGURE_DEPENDS ${CMAKE_CURRENT_SOURCE_DIR}/External/libvterm/src/*.c)
 
-add_library(JuceKitUIVterm STATIC ${JuceKitUIVtermSources})
-target_include_directories(JuceKitUIVterm PUBLIC ${CMAKE_CURRENT_SOURCE_DIR}/External/libvterm/include)
-set_target_properties(JuceKitUIVterm PROPERTIES C_STANDARD 99 POSITION_INDEPENDENT_CODE ON)
+add_library(KitUIVterm STATIC ${KitUIVtermSources})
+target_include_directories(KitUIVterm PUBLIC ${CMAKE_CURRENT_SOURCE_DIR}/External/libvterm/include)
+set_target_properties(KitUIVterm PROPERTIES C_STANDARD 99 POSITION_INDEPENDENT_CODE ON)
 
-target_include_directories(JuceKitUI INTERFACE ${CMAKE_CURRENT_SOURCE_DIR})
-target_compile_features(JuceKitUI INTERFACE cxx_std_20)
-target_link_libraries(JuceKitUI INTERFACE juce::juce_gui_basics juce::juce_gui_extra JuceKitUIFonts JuceKitUIIcons JuceKitUIVterm)
+target_include_directories(KitUI INTERFACE ${CMAKE_CURRENT_SOURCE_DIR})
+target_compile_features(KitUI INTERFACE cxx_std_20)
+target_link_libraries(KitUI INTERFACE juce::juce_gui_basics juce::juce_gui_extra KitUIFonts KitUIIcons KitUIVterm)

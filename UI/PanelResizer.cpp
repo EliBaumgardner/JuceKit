@@ -2,7 +2,7 @@
 
 #include "Theme/CustomLookAndFeel.h"
 
-namespace JuceKitUI
+namespace KitUI
 {
 
 PanelResizer::PanelResizer(Edge edge) : edge(edge)

@@ -7,7 +7,7 @@
 #include <memory>
 #include <vector>
 
-namespace JuceKitUI
+namespace KitUI
 {
 
 class CustomLookAndFeel;

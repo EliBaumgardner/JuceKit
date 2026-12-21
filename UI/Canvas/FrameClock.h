@@ -21,7 +21,7 @@
     CanvasNode and CanvasArrow they create.
 */
 
-namespace JuceKitUI
+namespace KitUI
 {
 
 class FrameClock

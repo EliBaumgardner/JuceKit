@@ -3,7 +3,7 @@
 #include "../Theme/CustomLookAndFeel.h"
 #include "../Theme/IconLibrary.h"
 
-namespace JuceKitUI
+namespace KitUI
 {
 
 void TabBar::paint(juce::Graphics& graphics)

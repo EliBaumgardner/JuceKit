@@ -4,7 +4,7 @@
 #include <optional>
 #include "IconButton.h"
 
-namespace JuceKitUI
+namespace KitUI
 {
 
 class ButtonPane : public juce::Component

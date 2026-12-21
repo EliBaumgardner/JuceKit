@@ -7,7 +7,7 @@
 #include <vector>
 
 /*
-    A piano keyboard component styled to the JuceKitUI theme: draws white and black keys with
+    A piano keyboard component styled to the KitUI theme: draws white and black keys with
     clean geometry, rounded bottom corners, hover/pressed/selected states, and mapped key markers.
     It fits across any bar or panel, automatically dividing its width by the number of white keys
     in its note range.
@@ -22,7 +22,7 @@
     clicks, and hover changes.
 */
 
-namespace JuceKitUI
+namespace KitUI
 {
 
 class PianoKeyboard : public juce::Component

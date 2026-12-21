@@ -20,7 +20,7 @@
     CanvasDocument in its own undo transaction.
 */
 
-namespace JuceKitUI
+namespace KitUI
 {
 
 class CanvasNode;

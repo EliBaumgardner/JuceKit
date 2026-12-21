@@ -7,7 +7,7 @@
 #include "CanvasDocument.h"
 #include "CanvasIdentifiers.h"
 
-namespace JuceKitUI
+namespace KitUI
 {
 
 ArrowManager::ArrowManager(EditCanvas& canvas) : canvas(canvas)

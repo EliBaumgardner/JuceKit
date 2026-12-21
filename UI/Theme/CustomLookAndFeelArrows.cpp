@@ -1,6 +1,6 @@
 #include "CustomLookAndFeel.h"
 
-namespace JuceKitUI
+namespace KitUI
 {
 
 static void strokeArrowShaft(juce::Graphics& graphics, const juce::Path& shaft, bool emphasised, float alpha, juce::Colour colour)

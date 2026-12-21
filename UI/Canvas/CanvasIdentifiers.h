@@ -14,7 +14,7 @@
     in every document that uses them, so changing one makes older saves load without that value.
 */
 
-namespace JuceKitUI
+namespace KitUI
 {
 
 class CanvasIdentifiers

@@ -1,7 +1,7 @@
 #include "Bar.h"
 #include "../Theme/CustomLookAndFeel.h"
 
-namespace JuceKitUI
+namespace KitUI
 {
 
 Bar::Bar(Orientation orientation, float contentInsetRatio)

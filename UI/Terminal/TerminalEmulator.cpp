@@ -3,7 +3,7 @@
 #include <algorithm>
 #include <utility>
 
-namespace JuceKitUI
+namespace KitUI
 {
 
 TerminalEmulator::TerminalEmulator(int rowCount, int columnCount)

@@ -6,7 +6,7 @@
 #include "CanvasDocument.h"
 #include "CanvasIdentifiers.h"
 
-namespace JuceKitUI
+namespace KitUI
 {
 
 NodeManager::NodeManager(EditCanvas& canvas) : canvas(canvas)

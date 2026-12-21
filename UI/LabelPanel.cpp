@@ -1,7 +1,7 @@
 #include "LabelPanel.h"
 #include "Theme/CustomLookAndFeel.h"
 
-namespace JuceKitUI
+namespace KitUI
 {
 
 LabelPanel::LabelPanel(juce::UndoManager& undoManager) : undoManager(undoManager)

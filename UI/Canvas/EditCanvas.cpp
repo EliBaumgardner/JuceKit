@@ -8,7 +8,7 @@
 #include <cmath>
 #include <unordered_set>
 
-namespace JuceKitUI
+namespace KitUI
 {
 
 EditCanvas::EditCanvas(CanvasDocument& document)

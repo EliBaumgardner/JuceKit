@@ -4,7 +4,7 @@
 #include <limits>
 #include <vector>
 
-namespace JuceKitUI
+namespace KitUI
 {
 
 struct InputRestrictions

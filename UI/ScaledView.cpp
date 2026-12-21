@@ -1,7 +1,7 @@
 #include "ScaledView.h"
 #include "Theme/InterfaceIdentifiers.h"
 
-namespace JuceKitUI
+namespace KitUI
 {
 
 ScaledView::ScaledView(juce::Component& content, juce::PropertiesFile& interfaceSettings)

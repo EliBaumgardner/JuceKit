@@ -1,7 +1,7 @@
 #include "ToggleSwitch.h"
 #include "../Theme/CustomLookAndFeel.h"
 
-namespace JuceKitUI
+namespace KitUI
 {
 
 void ToggleSwitch::paint(juce::Graphics& graphics)

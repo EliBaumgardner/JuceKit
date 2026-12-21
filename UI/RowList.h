@@ -6,7 +6,7 @@
 
 #include "Buttons/IconButton.h"
 
-namespace JuceKitUI
+namespace KitUI
 {
 
 class RowList : public juce::Component

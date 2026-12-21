@@ -5,7 +5,7 @@
 #include "CanvasArrow.h"
 #include "DynamicPort.h"
 
-namespace JuceKitUI
+namespace KitUI
 {
 
 CanvasController::CanvasController(EditCanvas& canvas, CanvasDocument& document)

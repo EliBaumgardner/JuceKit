@@ -1,5 +1,5 @@
 # JuceKit's build tooling for a C++ project made of C++20 named modules and built with Clang. It
-# stands apart from the JuceKitUI component library in the same repository: a project takes the
+# stands apart from the KitUI component library in the same repository: a project takes the
 # tooling with include(<JuceKit>/CMake/JuceKit.cmake), takes the components with
 # add_subdirectory(<JuceKit>), and may take either without the other. Nothing here needs JUCE.
 # Including the file turns on the header-unit scan described below for the project that includes

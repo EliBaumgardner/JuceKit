@@ -1,7 +1,7 @@
 #include "CustomLookAndFeel.h"
 #include <cmath>
 
-namespace JuceKitUI
+namespace KitUI
 {
 
 void CustomLookAndFeel::drawCircleNode(juce::Graphics& graphics, const NodeVisual& visual)

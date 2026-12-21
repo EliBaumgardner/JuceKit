@@ -1,6 +1,6 @@
 #include "TerminalSession.h"
 
-namespace JuceKitUI
+namespace KitUI
 {
 
 TerminalSession::TerminalSession()

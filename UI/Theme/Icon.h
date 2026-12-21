@@ -17,7 +17,7 @@
     its IconButton.
 */
 
-namespace JuceKitUI
+namespace KitUI
 {
 
 enum class GlyphPaint { Stroked, Dashed, Filled, Tinted };

@@ -1,7 +1,7 @@
 #include "BottomDrawer.h"
 #include "../Theme/CustomLookAndFeel.h"
 
-namespace JuceKitUI
+namespace KitUI
 {
 
 BottomDrawer::BottomDrawer(std::vector<Tab> drawerTabs)

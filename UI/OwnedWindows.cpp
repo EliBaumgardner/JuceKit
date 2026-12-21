@@ -1,9 +1,9 @@
 #include "OwnedWindows.h"
 
-namespace JuceKitUI
+namespace KitUI
 {
 
-static void attach(JuceKitUI::PopupWindowLauncher& launcher, juce::Component& origin)
+static void attach(KitUI::PopupWindowLauncher& launcher, juce::Component& origin)
 {
     if (launcher.window == nullptr) {
         return;
@@ -20,14 +20,14 @@ static void attach(JuceKitUI::PopupWindowLauncher& launcher, juce::Component& or
     };
 }
 
-void OwnedWindows::show(JuceKitUI::PopupWindowLauncher& launcher, juce::Component& origin)
+void OwnedWindows::show(KitUI::PopupWindowLauncher& launcher, juce::Component& origin)
 {
     launcher.show(origin);
 
     attach(launcher, origin);
 }
 
-void OwnedWindows::show(JuceKitUI::PopupWindowLauncher& launcher, juce::Component& origin, const JuceKitUI::PopupWindowLauncher::ContentFactory& factory)
+void OwnedWindows::show(KitUI::PopupWindowLauncher& launcher, juce::Component& origin, const KitUI::PopupWindowLauncher::ContentFactory& factory)
 {
     release(launcher);
 
@@ -36,7 +36,7 @@ void OwnedWindows::show(JuceKitUI::PopupWindowLauncher& launcher, juce::Componen
     attach(launcher, origin);
 }
 
-void OwnedWindows::release(JuceKitUI::PopupWindowLauncher& launcher)
+void OwnedWindows::release(KitUI::PopupWindowLauncher& launcher)
 {
     if (launcher.window != nullptr) {
         release(*launcher.window);

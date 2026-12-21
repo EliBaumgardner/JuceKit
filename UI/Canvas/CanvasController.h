@@ -25,7 +25,7 @@
     to these functions.
 */
 
-namespace JuceKitUI
+namespace KitUI
 {
 
 class EditCanvas;

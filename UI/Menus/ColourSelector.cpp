@@ -2,7 +2,7 @@
 #include "../Theme/InterfaceIdentifiers.h"
 #include "../Theme/CustomLookAndFeel.h"
 
-namespace JuceKitUI
+namespace KitUI
 {
 
 ColourPicker::ColourPicker(juce::ValueTree colourPresets, juce::UndoManager& undoManager)

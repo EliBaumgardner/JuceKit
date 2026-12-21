@@ -20,7 +20,7 @@
     bytes and TerminalView paints the screen. It is used on one thread at a time.
 */
 
-namespace JuceKitUI
+namespace KitUI
 {
 
 class TerminalEmulator

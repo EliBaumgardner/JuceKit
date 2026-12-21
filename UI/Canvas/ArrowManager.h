@@ -26,7 +26,7 @@
     each calls into the other.
 */
 
-namespace JuceKitUI
+namespace KitUI
 {
 
 class EditCanvas;

@@ -1,7 +1,7 @@
 #include "IconButton.h"
 #include "../Theme/CustomLookAndFeel.h"
 
-namespace JuceKitUI
+namespace KitUI
 {
 
 IconButton::IconButton()

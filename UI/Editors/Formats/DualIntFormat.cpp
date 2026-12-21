@@ -1,6 +1,6 @@
 #include "ValueFormat.h"
 
-namespace JuceKitUI
+namespace KitUI
 {
 
 DualIntFormat::DualIntFormat(double lowest, double highest, const juce::Identifier& secondaryPropertyID)

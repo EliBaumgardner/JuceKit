@@ -5,7 +5,7 @@
 #include "CanvasDocument.h"
 #include "CanvasIdentifiers.h"
 
-namespace JuceKitUI
+namespace KitUI
 {
 
 NodeGestures::NodeGestures(EditCanvas& canvas, CanvasDocument& document)

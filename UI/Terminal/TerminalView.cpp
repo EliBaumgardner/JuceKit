@@ -5,7 +5,7 @@
 #include <cstddef>
 #include <string>
 
-namespace JuceKitUI
+namespace KitUI
 {
 
 TerminalView::TerminalView(TerminalSession& terminalSession)

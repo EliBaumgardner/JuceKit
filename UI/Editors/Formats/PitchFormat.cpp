@@ -1,6 +1,6 @@
 #include "ValueFormat.h"
 
-namespace JuceKitUI
+namespace KitUI
 {
 
 PitchFormat::PitchFormat() : NumberFormat(lowestPitch, highestPitch)

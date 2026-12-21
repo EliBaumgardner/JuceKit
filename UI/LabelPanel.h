@@ -5,7 +5,7 @@
 
 #include <span>
 
-namespace JuceKitUI
+namespace KitUI
 {
 
 class LabelPanel : public juce::Component

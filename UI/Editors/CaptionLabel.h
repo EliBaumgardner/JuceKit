@@ -3,7 +3,7 @@
 #include <juce_gui_basics/juce_gui_basics.h>
 #include "../Theme/Theme.h"
 
-namespace JuceKitUI
+namespace KitUI
 {
 
 class CaptionLabel : public juce::Label

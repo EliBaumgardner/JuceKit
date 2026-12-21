@@ -4,7 +4,7 @@
 #include "../ScaledView.h"
 #include "ColourSelector.h"
 
-namespace JuceKitUI
+namespace KitUI
 {
 
 SettingsMenu::SettingsMenu(CustomLookAndFeel& lookAndFeel, ScaledView& scaledView, juce::ValueTree colourPresets, juce::UndoManager& undoManager)

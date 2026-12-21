@@ -1,16 +1,16 @@
 #include "MenuFieldRow.h"
 
-namespace JuceKitUI
+namespace KitUI
 {
 
 MenuFieldRow::MenuFieldRow(juce::UndoManager& undoManager)
-    : JuceKitUI::LabeledEditor(undoManager)
+    : KitUI::LabeledEditor(undoManager)
 {
-    label.fontHeight     = JuceKitUI::Theme::labelFontHeight;
-    editor.wheelResponse = JuceKitUI::ValueEditor::WheelResponse::StepValue;
-    editor.backdrop      = JuceKitUI::ValueEditor::Backdrop::None;
+    label.fontHeight     = KitUI::Theme::labelFontHeight;
+    editor.wheelResponse = KitUI::ValueEditor::WheelResponse::StepValue;
+    editor.backdrop      = KitUI::ValueEditor::Backdrop::None;
 
-    editor.setFontHeight(JuceKitUI::Theme::labelFontHeight);
+    editor.setFontHeight(KitUI::Theme::labelFontHeight);
 }
 
 void MenuFieldRow::resized()

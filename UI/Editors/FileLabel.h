@@ -4,7 +4,7 @@
 #include "ValueEditor.h"
 #include "../Buttons/IconButton.h"
 
-namespace JuceKitUI
+namespace KitUI
 {
 
 class FileLabel : public juce::Component

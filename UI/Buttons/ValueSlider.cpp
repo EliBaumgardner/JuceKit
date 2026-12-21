@@ -1,7 +1,7 @@
 #include "ValueSlider.h"
 #include "../Theme/CustomLookAndFeel.h"
 
-namespace JuceKitUI
+namespace KitUI
 {
 
 ValueSlider::ValueSlider()

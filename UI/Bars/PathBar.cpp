@@ -1,7 +1,7 @@
 #include "PathBar.h"
 #include "../Theme/CustomLookAndFeel.h"
 
-namespace JuceKitUI
+namespace KitUI
 {
 
 void PathBar::paint(juce::Graphics& graphics)

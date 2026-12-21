@@ -21,7 +21,7 @@
     ArrowGestures and the canvas controllers call it on the message thread.
 */
 
-namespace JuceKitUI
+namespace KitUI
 {
 
 class CanvasNode;

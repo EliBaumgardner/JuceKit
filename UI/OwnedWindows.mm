@@ -2,7 +2,7 @@
 
 #import <AppKit/AppKit.h>
 
-namespace JuceKitUI
+namespace KitUI
 {
 
 static NSWindow* nativeWindowOf(juce::Component& component)

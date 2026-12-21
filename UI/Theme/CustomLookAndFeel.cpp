@@ -1,7 +1,7 @@
 #include "CustomLookAndFeel.h"
 #include "CustomTextCaret.h"
 
-namespace JuceKitUI
+namespace KitUI
 {
 
 void CustomLookAndFeel::drawScrollbar(juce::Graphics& graphics, juce::ScrollBar&, int x, int y, int width, int height,

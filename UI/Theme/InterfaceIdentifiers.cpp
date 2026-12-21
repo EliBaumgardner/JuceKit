@@ -1,6 +1,6 @@
 #include "InterfaceIdentifiers.h"
 
-namespace JuceKitUI
+namespace KitUI
 {
 
 const juce::Identifier InterfaceIdentifiers::ColourPresets {"ColourPresets"};

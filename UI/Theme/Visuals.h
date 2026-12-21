@@ -12,7 +12,7 @@
     screen pixels, the fast way to draw an image.
 */
 
-namespace JuceKitUI
+namespace KitUI
 {
 
 enum class SymbolMark { None, Symbol, Missing };

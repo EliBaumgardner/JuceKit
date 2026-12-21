@@ -20,7 +20,7 @@
     thread.
 */
 
-namespace JuceKitUI
+namespace KitUI
 {
 
 class FileLabel;

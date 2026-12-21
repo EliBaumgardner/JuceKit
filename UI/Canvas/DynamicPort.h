@@ -4,7 +4,7 @@
 
 #include "PanZoom.h"
 
-namespace JuceKitUI
+namespace KitUI
 {
 
 class DynamicPort : public juce::Component

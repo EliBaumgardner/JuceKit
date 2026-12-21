@@ -27,7 +27,7 @@
     each time the status changes.
 */
 
-namespace JuceKitUI
+namespace KitUI
 {
 
 class TerminalSession : private juce::AsyncUpdater

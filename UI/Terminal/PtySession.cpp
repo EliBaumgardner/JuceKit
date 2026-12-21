@@ -21,7 +21,7 @@
 #include <pty.h>
 #endif
 
-namespace JuceKitUI
+namespace KitUI
 {
 
 PtySession::~PtySession()

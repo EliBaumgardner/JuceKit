@@ -14,7 +14,7 @@
     advance returns false, then reads the state to build its drawing.
 */
 
-namespace JuceKitUI
+namespace KitUI
 {
 
 class ArrowAnimation

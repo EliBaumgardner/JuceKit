@@ -1,6 +1,6 @@
 #include "CustomTextCaret.h"
 
-namespace JuceKitUI
+namespace KitUI
 {
 
 CustomTextCaret::CustomTextCaret(juce::Component* keyFocusOwner)

@@ -1,10 +1,10 @@
 #include "CustomLookAndFeel.h"
-#include "JuceKitUIFonts.h"
+#include "KitUIFonts.h"
 #include "IconLibrary.h"
 
 #include <juce_gui_extra/juce_gui_extra.h>
 
-namespace JuceKitUI
+namespace KitUI
 {
 
 CustomLookAndFeel::CustomLookAndFeel()
@@ -19,9 +19,9 @@ CustomLookAndFeel::CustomLookAndFeel()
     juce::Graphics             pencilGraphics(pencilImage);
     juce::Graphics             eraserGraphics(eraserImage);
 
-    regularTypeface  = juce::Typeface::createSystemTypefaceFor(JuceKitUIFonts::GeistRegular_ttf, JuceKitUIFonts::GeistRegular_ttfSize);
-    semiBoldTypeface = juce::Typeface::createSystemTypefaceFor(JuceKitUIFonts::GeistSemiBold_ttf, JuceKitUIFonts::GeistSemiBold_ttfSize);
-    monoTypeface     = juce::Typeface::createSystemTypefaceFor(JuceKitUIFonts::GeistMonoRegular_ttf, JuceKitUIFonts::GeistMonoRegular_ttfSize);
+    regularTypeface  = juce::Typeface::createSystemTypefaceFor(KitUIFonts::GeistRegular_ttf, KitUIFonts::GeistRegular_ttfSize);
+    semiBoldTypeface = juce::Typeface::createSystemTypefaceFor(KitUIFonts::GeistSemiBold_ttf, KitUIFonts::GeistSemiBold_ttfSize);
+    monoTypeface     = juce::Typeface::createSystemTypefaceFor(KitUIFonts::GeistMonoRegular_ttf, KitUIFonts::GeistMonoRegular_ttfSize);
 
     pencilGraphics.addTransform(juce::AffineTransform::scale(cursorScale));
     pencilGraphics.setColour(windowColour);

@@ -3,7 +3,7 @@
 #include <juce_gui_basics/juce_gui_basics.h>
 #include <functional>
 
-namespace JuceKitUI
+namespace KitUI
 {
 
 class ValueSlider : public juce::Component, public juce::SettableTooltipClient

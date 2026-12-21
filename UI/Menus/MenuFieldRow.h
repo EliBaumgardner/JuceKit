@@ -8,10 +8,10 @@
     and the value sits at the right edge. Scrolling over the field steps its value.
 */
 
-namespace JuceKitUI
+namespace KitUI
 {
 
-class MenuFieldRow : public JuceKitUI::LabeledEditor
+class MenuFieldRow : public KitUI::LabeledEditor
 {
 public:
 
@@ -19,15 +19,15 @@ public:
 
     void resized() override;
 
-    static constexpr int edgeInset     = static_cast<int>(JuceKitUI::Theme::popupMenuItemInset + JuceKitUI::Theme::popupMenuTextInset);
-    static constexpr int tickGutter    = JuceKitUI::Theme::popupMenuItemHeight - static_cast<int>(JuceKitUI::Theme::popupMenuItemGap * 2.0f);
-    static constexpr int labelInset    = edgeInset + tickGutter - JuceKitUI::Theme::popupMenuPadding;
+    static constexpr int edgeInset     = static_cast<int>(KitUI::Theme::popupMenuItemInset + KitUI::Theme::popupMenuTextInset);
+    static constexpr int tickGutter    = KitUI::Theme::popupMenuItemHeight - static_cast<int>(KitUI::Theme::popupMenuItemGap * 2.0f);
+    static constexpr int labelInset    = edgeInset + tickGutter - KitUI::Theme::popupMenuPadding;
 
     static constexpr float controlWidthRatio  = 0.36f;
     static constexpr float controlHeightRatio = 0.72f;
 
-    static constexpr int controlWidth  = static_cast<int>(JuceKitUI::Theme::menuContentWidth * controlWidthRatio);
-    static constexpr int controlHeight = static_cast<int>(JuceKitUI::Theme::popupMenuItemHeight * controlHeightRatio);
+    static constexpr int controlWidth  = static_cast<int>(KitUI::Theme::menuContentWidth * controlWidthRatio);
+    static constexpr int controlHeight = static_cast<int>(KitUI::Theme::popupMenuItemHeight * controlHeightRatio);
 };
 
 }

@@ -1,7 +1,7 @@
 #include "ButtonPane.h"
 #include "../Theme/CustomLookAndFeel.h"
 
-namespace JuceKitUI
+namespace KitUI
 {
 
 void ButtonPane::paint(juce::Graphics& graphics)

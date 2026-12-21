@@ -4,7 +4,7 @@
 #include "Formats/ValueFormat.h"
 #include "../Theme/Theme.h"
 
-namespace JuceKitUI
+namespace KitUI
 {
 
 class ValueEditor : public juce::Component,

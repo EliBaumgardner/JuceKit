@@ -8,7 +8,7 @@
 #include "../Buttons/IconButton.h"
 #include "ContextMenu.h"
 
-namespace JuceKitUI
+namespace KitUI
 {
 
 class ItemSelector : public juce::Component, public juce::SettableTooltipClient

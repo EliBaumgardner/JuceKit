@@ -4,27 +4,27 @@ JuceKit holds two parts that are used separately. A project can take either one,
 
 | Part | What it is | A project takes it with | It needs |
 |---|---|---|---|
-| JuceKitUI | a library of JUCE UI components, written as ordinary headers and sources | `add_subdirectory(<JuceKit>)` after JUCE | JUCE and C++20, with any compiler JUCE supports |
+| KitUI | a library of JUCE UI components, written as ordinary headers and sources | `add_subdirectory(<JuceKit>)` after JUCE | JUCE and C++20, with any compiler JUCE supports |
 | Build tooling | CMake functions and checks that build a C++ project written in C++20 named modules: each folder becomes a module without its files being listed, and each header a file imports is built as a header unit | `include(<JuceKit>/CMake/JuceKit.cmake)` | Clang 19 or later, CMake 3.28 or later and Ninja; Python 3.9 for the checks. JUCE is not needed |
 
 Adding the component library loads nothing from the tooling, and including the tooling defines no component target.
 
 | Folder | Holds |
 |---|---|
-| `UI/` | the component library, JuceKitUI |
+| `UI/` | the component library, KitUI |
 | `Resources/` | the fonts and icons the library compiles in |
 | `CMake/` | the build tooling |
 | `External/` | outside code the library builds on: JUCE, as a submodule, and libvterm, the terminal emulator the `UI/Terminal/` components use |
 
-## JuceKitUI
+## KitUI
 
-JuceKitUI is a library of UI components created with the JUCE Framework for C++.
+KitUI is a library of UI components created with the JUCE Framework for C++.
 
 - **Theme and drawing**: `Theme` (palette and metrics) and `CustomLookAndFeel`, which draws every icon, node shape, arrow, stroke symbol, menu and scrollbar. Drawing functions take JUCE types or the plain structs in `Theme/Visuals.h`.
 - **Components**: icon buttons and button panes, value sliders, context menus, item and colour selectors, a settings menu, popup windows, panel resizers, frosted or solid bars, and a zoom/pan viewport (`DynamicPort`).
 - **Node canvas**: the framework behind a canvas of nodes joined by arrows. `CanvasNode` and `CanvasArrow` are the components an application derives from, `EditCanvas` is the component that shows a `CanvasDocument`'s tree of them (with its `NodeManager`, `ArrowManager`, `CanvasHitTester` and `CanvasTreeListener`), and `CanvasController` routes the mouse to `NodeGestures` and `ArrowGestures`. The application supplies the `CanvasDocument` that edits its data and the hooks that build its own node and arrow classes. `CanvasIdentifiers` names the tree keys the framework reads.
 - **Editors**: `ValueEditor`, which binds to a `ValueTree` property and shows it through a `ValueFormat` (numbers, text, pitch names, Greek letters, value pairs), and `FilePage`, a code editor over a `juce::CodeDocument`.
-- **Assets**: the Geist fonts and the icon SVGs, compiled in as `JuceKitUIFonts` and `JuceKitUIIcons`.
+- **Assets**: the Geist fonts and the icon SVGs, compiled in as `KitUIFonts` and `KitUIIcons`.
 
 The library depends only on JUCE and includes nothing outside itself.
 
@@ -36,16 +36,16 @@ The library is a CMake `INTERFACE` target, so its sources compile inside the pro
 add_subdirectory(JUCE)
 add_subdirectory(path/to/JuceKit ${CMAKE_CURRENT_BINARY_DIR}/JuceKit)
 
-target_link_libraries(MyApp PRIVATE JuceKitUI)
+target_link_libraries(MyApp PRIVATE KitUI)
 ```
 
 Include headers from the repository root, for example `#include <UI/Theme/CustomLookAndFeel.h>`.
 
 This is all a project needs to use the components. A project built with the tooling below can import them instead, through one of its own headers that includes them (see *Working in the repository*).
 
-Everything the library declares is in `namespace JuceKitUI`. Write the name out at every use (`JuceKitUI::Theme`, `JuceKitUI::IconButton`) rather than `using namespace JuceKitUI`, so it is always plain where a type comes from.
+Everything the library declares is in `namespace KitUI`. Write the name out at every use (`KitUI::Theme`, `KitUI::IconButton`) rather than `using namespace KitUI`, so it is always plain where a type comes from.
 
-The editor (or top-level window) sets one `JuceKitUI::CustomLookAndFeel` on itself, and every child inherits it, so `JuceKitUI::CustomLookAndFeel::get(*this)` works in any component once it has a parent. A pop-up or window root sets it explicitly.
+The editor (or top-level window) sets one `KitUI::CustomLookAndFeel` on itself, and every child inherits it, so `KitUI::CustomLookAndFeel::get(*this)` works in any component once it has a parent. A pop-up or window root sets it explicitly.
 
 Saved-state keys the settings components write live in `InterfaceIdentifiers`.
 

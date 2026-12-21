@@ -2,7 +2,7 @@
 
 #include <juce_gui_basics/juce_gui_basics.h>
 
-namespace JuceKitUI
+namespace KitUI
 {
 
 class PathBar : public juce::Component

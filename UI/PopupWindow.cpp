@@ -1,6 +1,6 @@
 #include "PopupWindow.h"
 
-namespace JuceKitUI
+namespace KitUI
 {
 
 PopupWindow::PopupWindow(const juce::String& title, std::unique_ptr<juce::Component> content, juce::Component& origin, juce::Point<float> openingScale,

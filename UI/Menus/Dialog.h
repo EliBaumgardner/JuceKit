@@ -17,7 +17,7 @@
     view, or its window, and deletes itself when dismissed.
 */
 
-namespace JuceKitUI
+namespace KitUI
 {
 
 class Dialog

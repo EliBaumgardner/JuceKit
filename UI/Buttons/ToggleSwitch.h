@@ -4,7 +4,7 @@
 
 #include <functional>
 
-namespace JuceKitUI
+namespace KitUI
 {
 
 class ToggleSwitch : public juce::Component

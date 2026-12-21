@@ -16,7 +16,7 @@
     nothing. EditCanvas owns it; the gesture classes and the canvas controllers call it.
 */
 
-namespace JuceKitUI
+namespace KitUI
 {
 
 class EditCanvas;

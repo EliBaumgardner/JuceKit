@@ -17,7 +17,7 @@
     paste. The canvas's owner attaches it to the document's tree.
 */
 
-namespace JuceKitUI
+namespace KitUI
 {
 
 class EditCanvas;

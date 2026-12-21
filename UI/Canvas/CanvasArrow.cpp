@@ -5,7 +5,7 @@
 #include <algorithm>
 #include <cmath>
 
-namespace JuceKitUI
+namespace KitUI
 {
 
 CanvasArrow::CanvasArrow(CanvasNode* startNode, CanvasNode* endNode, juce::UndoManager& undoManager)

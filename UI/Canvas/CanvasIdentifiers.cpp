@@ -1,6 +1,6 @@
 #include "CanvasIdentifiers.h"
 
-namespace JuceKitUI
+namespace KitUI
 {
 
 const juce::Identifier CanvasIdentifiers::Id        {"Id"};

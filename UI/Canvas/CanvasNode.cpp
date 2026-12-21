@@ -4,7 +4,7 @@
 #include <algorithm>
 #include <cmath>
 
-namespace JuceKitUI
+namespace KitUI
 {
 
 CanvasNode::CanvasNode(juce::UndoManager& undoManager)

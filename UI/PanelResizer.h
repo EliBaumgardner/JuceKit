@@ -15,7 +15,7 @@
     while dragged, and a line also thickens.
 */
 
-namespace JuceKitUI
+namespace KitUI
 {
 
 class PanelResizer : public juce::Component, public juce::SettableTooltipClient

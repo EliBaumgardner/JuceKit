@@ -23,7 +23,7 @@
     ArrowManager is its partner for arrows; each calls into the other.
 */
 
-namespace JuceKitUI
+namespace KitUI
 {
 
 class EditCanvas;

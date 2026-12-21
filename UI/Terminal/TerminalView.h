@@ -20,7 +20,7 @@
     running: the session's owner starts and stops it.
 */
 
-namespace JuceKitUI
+namespace KitUI
 {
 
 class TerminalView : public juce::Component

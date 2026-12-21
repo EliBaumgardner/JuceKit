@@ -1,6 +1,6 @@
 #include "ArrowAnimation.h"
 
-namespace JuceKitUI
+namespace KitUI
 {
 
 bool ArrowAnimation::advance(double frameSec, bool otherRunning)

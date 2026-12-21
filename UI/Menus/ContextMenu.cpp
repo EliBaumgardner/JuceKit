@@ -1,7 +1,7 @@
 #include "ContextMenu.h"
 #include "../Theme/CustomLookAndFeel.h"
 
-namespace JuceKitUI
+namespace KitUI
 {
 
 namespace

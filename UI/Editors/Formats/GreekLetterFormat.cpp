@@ -2,7 +2,7 @@
 
 #include <iterator>
 
-namespace JuceKitUI
+namespace KitUI
 {
 
 static const juce::String greekLetters[] = {

@@ -4,7 +4,7 @@
 #include "../Editors/FileLabel.h"
 #include "../Buttons/ValueSlider.h"
 
-namespace JuceKitUI
+namespace KitUI
 {
 
 static void drawGlyph(juce::Graphics& graphics, juce::Rectangle<float> bounds, juce::Path glyph, GlyphPaint paint)

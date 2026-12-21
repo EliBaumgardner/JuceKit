@@ -4,7 +4,7 @@
 #include "../Theme/Icon.h"
 #include "../Theme/Theme.h"
 
-namespace JuceKitUI
+namespace KitUI
 {
 
 class CustomLookAndFeel;

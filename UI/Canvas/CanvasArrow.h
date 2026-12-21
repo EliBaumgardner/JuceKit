@@ -29,7 +29,7 @@
     ArrowGestures find and drag it.
 */
 
-namespace JuceKitUI
+namespace KitUI
 {
 
 class CanvasNode;

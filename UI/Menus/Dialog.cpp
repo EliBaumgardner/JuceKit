@@ -5,7 +5,7 @@
 
 #include <cmath>
 
-namespace JuceKitUI
+namespace KitUI
 {
 
 void Dialog::addButton(juce::String label, std::function<void()> action)

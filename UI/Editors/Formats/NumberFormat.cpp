@@ -2,7 +2,7 @@
 
 #include <cmath>
 
-namespace JuceKitUI
+namespace KitUI
 {
 
 NumberFormat::NumberFormat(double lowest, double highest, int places)

@@ -1,6 +1,6 @@
 #include "CaptionLabel.h"
 
-namespace JuceKitUI
+namespace KitUI
 {
 
 CaptionLabel::CaptionLabel()

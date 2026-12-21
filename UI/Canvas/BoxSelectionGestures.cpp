@@ -2,7 +2,7 @@
 #include "EditCanvas.h"
 #include "CanvasNode.h"
 
-namespace JuceKitUI
+namespace KitUI
 {
 
 BoxSelectionGestures::BoxSelectionGestures(EditCanvas& canvas)

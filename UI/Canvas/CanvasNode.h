@@ -30,7 +30,7 @@
     CanvasController routes the mouse to it.
 */
 
-namespace JuceKitUI
+namespace KitUI
 {
 
 class CanvasArrow;

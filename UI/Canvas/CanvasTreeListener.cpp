@@ -3,7 +3,7 @@
 #include "CanvasDocument.h"
 #include "CanvasIdentifiers.h"
 
-namespace JuceKitUI
+namespace KitUI
 {
 
 CanvasTreeListener::CanvasTreeListener(EditCanvas& canvas) : canvas(canvas)

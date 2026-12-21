@@ -1,7 +1,7 @@
 #pragma once
 #include <juce_gui_basics/juce_gui_basics.h>
 
-namespace JuceKitUI
+namespace KitUI
 {
 
 class CustomTextCaret : public juce::CaretComponent

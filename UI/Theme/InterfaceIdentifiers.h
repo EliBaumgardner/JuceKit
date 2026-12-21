@@ -2,7 +2,7 @@
 
 #include <juce_core/juce_core.h>
 
-namespace JuceKitUI
+namespace KitUI
 {
 
 class InterfaceIdentifiers

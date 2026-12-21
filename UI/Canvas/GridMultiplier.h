@@ -10,14 +10,14 @@
     a damaged or hand-edited setting can never give the grid a spacing of zero or less.
 */
 
-namespace JuceKitUI
+namespace KitUI
 {
 
 class GridMultiplier : public juce::ValueTree::Listener
 {
 public:
 
-    GridMultiplier(JuceKitUI::EditCanvas& canvas, juce::ValueTree canvasSettings, const juce::Identifier& multiplierProperty, float baseSpacing);
+    GridMultiplier(KitUI::EditCanvas& canvas, juce::ValueTree canvasSettings, const juce::Identifier& multiplierProperty, float baseSpacing);
     ~GridMultiplier() override;
 
     void valueTreePropertyChanged(juce::ValueTree& tree, const juce::Identifier& property) override;
@@ -27,7 +27,7 @@ public:
 
 private:
 
-    JuceKitUI::EditCanvas& canvas;
+    KitUI::EditCanvas& canvas;
 
     juce::ValueTree canvasSettings;
 

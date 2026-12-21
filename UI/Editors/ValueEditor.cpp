@@ -3,7 +3,7 @@
 
 #include <cmath>
 
-namespace JuceKitUI
+namespace KitUI
 {
 
 ValueEditor::ValueEditor(juce::UndoManager& undoManager) : undoManager(undoManager)

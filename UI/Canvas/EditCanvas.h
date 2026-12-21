@@ -33,7 +33,7 @@
     called from a constructor or destructor.
 */
 
-namespace JuceKitUI
+namespace KitUI
 {
 
 class CanvasDocument;

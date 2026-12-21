@@ -32,7 +32,7 @@
     callbacks run on the reader thread, so their receiver must hand the work to its own thread.
 */
 
-namespace JuceKitUI
+namespace KitUI
 {
 
 class PtySession

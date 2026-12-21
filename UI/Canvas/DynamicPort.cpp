@@ -1,6 +1,6 @@
 #include "DynamicPort.h"
 
-namespace JuceKitUI
+namespace KitUI
 {
 
 DynamicPort::DynamicPort(juce::Component& content)

@@ -4,7 +4,7 @@
 
 #include "../Theme/Theme.h"
 
-namespace JuceKitUI
+namespace KitUI
 {
 
 class FilePage : private juce::CodeDocument,

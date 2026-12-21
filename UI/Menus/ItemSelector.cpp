@@ -2,7 +2,7 @@
 #include "../Theme/CustomLookAndFeel.h"
 #include "../Theme/IconLibrary.h"
 
-namespace JuceKitUI
+namespace KitUI
 {
 
 ItemSelector::ItemSelector(juce::UndoManager& undoManager)

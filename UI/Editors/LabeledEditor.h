@@ -4,7 +4,7 @@
 #include "CaptionLabel.h"
 #include "ValueEditor.h"
 
-namespace JuceKitUI
+namespace KitUI
 {
 
 

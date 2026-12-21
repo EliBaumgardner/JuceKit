@@ -1,7 +1,7 @@
 #include "LogConsoleView.h"
 #include "../Theme/CustomLookAndFeel.h"
 
-namespace JuceKitUI
+namespace KitUI
 {
 
 LogConsoleView::LogConsoleView()

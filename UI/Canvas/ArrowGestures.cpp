@@ -4,7 +4,7 @@
 #include "CanvasArrow.h"
 #include "CanvasDocument.h"
 
-namespace JuceKitUI
+namespace KitUI
 {
 
 ArrowGestures::ArrowGestures(EditCanvas& canvas, CanvasDocument& document)

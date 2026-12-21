@@ -12,7 +12,7 @@
     desktop, and reports when it closes.
 */
 
-namespace JuceKitUI
+namespace KitUI
 {
 
 class ContextMenu

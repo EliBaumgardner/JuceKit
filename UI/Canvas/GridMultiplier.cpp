@@ -2,10 +2,10 @@
 
 #include <cmath>
 
-namespace JuceKitUI
+namespace KitUI
 {
 
-GridMultiplier::GridMultiplier(JuceKitUI::EditCanvas& canvas, juce::ValueTree canvasSettings, const juce::Identifier& multiplierProperty, float baseSpacing)
+GridMultiplier::GridMultiplier(KitUI::EditCanvas& canvas, juce::ValueTree canvasSettings, const juce::Identifier& multiplierProperty, float baseSpacing)
     : canvas            (canvas),
       canvasSettings    (canvasSettings),
       multiplierProperty(multiplierProperty),

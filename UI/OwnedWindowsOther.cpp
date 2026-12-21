@@ -1,6 +1,6 @@
 #include "OwnedWindows.h"
 
-namespace JuceKitUI
+namespace KitUI
 {
 
 #if ! JUCE_MAC

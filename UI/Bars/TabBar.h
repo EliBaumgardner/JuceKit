@@ -4,7 +4,7 @@
 #include <functional>
 #include <vector>
 
-namespace JuceKitUI
+namespace KitUI
 {
 
 class TabBar : public juce::Component,
