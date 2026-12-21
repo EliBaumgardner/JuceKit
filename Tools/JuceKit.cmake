@@ -1,10 +1,22 @@
-# JuceKit's build tooling for a C++ project made of C++20 named modules and built with Clang. It
-# stands apart from the KitUI component library in the same repository: a project takes the
-# tooling with include(<JuceKit>/CMake/JuceKit.cmake), takes the components with
-# add_subdirectory(<JuceKit>), and may take either without the other. Nothing here needs JUCE.
+# JuceKit's build tooling for a C++ project made of C++20 named modules, built with Clang or MSVC.
+# It stands apart from the KitUI component library in the same repository: a project takes the
+# tooling with include(<JuceKit>/Tools/JuceKit.cmake), takes the components with
+# add_subdirectory(<JuceKit>/UI), and may take either without the other. Nothing here needs JUCE.
 # Including the file turns on the header-unit scan described below for the project that includes
-# it; the functions are then used as a project wants. Adding a class is writing its .cppm and .cpp
-# with their module lines, and using a header is writing its import: nothing else names them.
+# it; the functions are then used as a project wants, by hand or through jucekit_project and its
+# JuceKit.json. Adding a class is writing its .cppm and .cpp with their module lines, and using a
+# header is writing its import: nothing else names them.
+#
+#   jucekit_project([CONFIG <file>] [SETUP <function>])
+#       Every module JuceKit.json (or <file>) lists under "modules", each declared with
+#       jucekit_module, with the std module built by jucekit_standard_library as
+#       <project>Standard and linked by each. A module is listed by its name with "folder", the
+#       folder its files are in, and may add "uses" (modules or targets it imports and its users
+#       see), "privateUses" (the same, hidden from its users) and "exclude" (files of the folder
+#       left out). Its target is its name without the dots (App.Core is AppCore). A module taken out
+#       of the file is no longer built; its files are left as they are. Editing the file re-runs
+#       CMake at the next build. SETUP is applied to each module after C++23 is asked for.
+#       Tools/Init.cmake writes a starting file from the modules a project already has.
 #
 #   jucekit_standard_library(<target> [SETUP <function>])
 #       std, the C++ standard library's own module, built from the source the library ships, in
@@ -76,18 +88,24 @@ cmake_language(DEFER DIRECTORY "${CMAKE_SOURCE_DIR}" CALL jucekit_build_units)
 function(jucekit_standard_library target)
     cmake_parse_arguments(PARSE_ARGV 1 standard "" "SETUP" "")
     set(CMAKE_CXX_MODULE_STD OFF PARENT_SCOPE)
-    if(NOT EXISTS "${CMAKE_CXX_STDLIB_MODULES_JSON}")
-        message(FATAL_ERROR "Set CMAKE_CXX_STDLIB_MODULES_JSON to the C++ library's libc++.modules.json; `import std;` is built from the source it names.")
+    if(MSVC)
+        jucekit_microsoft_standard_source(source include)
+        set(extension ifc)
+    else()
+        if(NOT EXISTS "${CMAKE_CXX_STDLIB_MODULES_JSON}")
+            message(FATAL_ERROR "Set CMAKE_CXX_STDLIB_MODULES_JSON to the C++ library's libc++.modules.json; `import std;` is built from the source it names.")
+        endif()
+
+        cmake_path(GET CMAKE_CXX_STDLIB_MODULES_JSON PARENT_PATH library_directory)
+        file(READ "${CMAKE_CXX_STDLIB_MODULES_JSON}" manifest)
+
+        string(JSON source  GET "${manifest}" modules 0 source-path)
+        string(JSON include GET "${manifest}" modules 0 local-arguments system-include-directories 0)
+
+        cmake_path(ABSOLUTE_PATH source  BASE_DIRECTORY "${library_directory}" NORMALIZE)
+        cmake_path(ABSOLUTE_PATH include BASE_DIRECTORY "${library_directory}" NORMALIZE)
+        set(extension pcm)
     endif()
-
-    cmake_path(GET CMAKE_CXX_STDLIB_MODULES_JSON PARENT_PATH library_directory)
-    file(READ "${CMAKE_CXX_STDLIB_MODULES_JSON}" manifest)
-
-    string(JSON source  GET "${manifest}" modules 0 source-path)
-    string(JSON include GET "${manifest}" modules 0 local-arguments system-include-directories 0)
-
-    cmake_path(ABSOLUTE_PATH source  BASE_DIRECTORY "${library_directory}" NORMALIZE)
-    cmake_path(ABSOLUTE_PATH include BASE_DIRECTORY "${library_directory}" NORMALIZE)
 
     add_library(${target} STATIC)
     target_sources(${target} PUBLIC FILE_SET CXX_MODULES BASE_DIRS "${include}" FILES "${source}")
@@ -95,15 +113,44 @@ function(jucekit_standard_library target)
     if(standard_SETUP)
         cmake_language(CALL ${standard_SETUP} ${target})
     endif()
-    target_compile_options(${target} PRIVATE -Wno-reserved-module-identifier $<$<CXX_COMPILER_ID:Clang>:${JUCEKIT_DRIVER_PREFIX}-fmodules-reduced-bmi>)
+    target_compile_options(${target} PRIVATE $<$<CXX_COMPILER_ID:Clang>:-Wno-reserved-module-identifier ${JUCEKIT_DRIVER_PREFIX}-fmodules-reduced-bmi>)
 
     set(stamp "${CMAKE_CURRENT_BINARY_DIR}/JuceKit/${target}.stamp")
     add_custom_command(OUTPUT "${stamp}" COMMAND ${CMAKE_COMMAND} -E touch "${stamp}" DEPENDS "$<TARGET_FILE:${target}>" VERBATIM)
     add_custom_target(${target}Ready DEPENDS "${stamp}")
     set_target_properties(${target} PROPERTIES
-            JUCEKIT_STANDARD_FILE  "${CMAKE_CURRENT_BINARY_DIR}/CMakeFiles/${target}.dir/std.pcm"
+            JUCEKIT_STANDARD_FILE  "${CMAKE_CURRENT_BINARY_DIR}/CMakeFiles/${target}.dir/std.${extension}"
             JUCEKIT_STANDARD_STAMP "${stamp}")
     set_property(GLOBAL PROPERTY JUCEKIT_STANDARD_TARGET ${target})
+endfunction()
+
+function(jucekit_microsoft_standard_source source_output include_output)
+    find_file(manifest_file NAMES modules.json
+            HINTS "$ENV{VCToolsInstallDir}/modules"
+            PATHS "${CMAKE_CXX_COMPILER}/../../../modules"
+            NO_DEFAULT_PATH NO_CACHE)
+    if(NOT manifest_file)
+        message(FATAL_ERROR "No modules.json found beside ${CMAKE_CXX_COMPILER}: `import std;` needs Visual Studio 2022 17.6 or later, and CMake run from its developer prompt.")
+    endif()
+    cmake_path(GET manifest_file PARENT_PATH directory)
+    file(READ "${manifest_file}" manifest)
+    string(JSON count LENGTH "${manifest}" module-sources)
+    set(source "")
+    if(count GREATER 0)
+        math(EXPR last "${count} - 1")
+        foreach(index RANGE ${last})
+            string(JSON entry GET "${manifest}" module-sources ${index})
+            if(entry MATCHES "(^|[/\\\\])std\\.ixx$")
+                cmake_path(ABSOLUTE_PATH entry BASE_DIRECTORY "${directory}" NORMALIZE OUTPUT_VARIABLE source)
+            endif()
+        endforeach()
+    endif()
+    if(NOT source)
+        message(FATAL_ERROR "${manifest_file} names no std.ixx.")
+    endif()
+    cmake_path(GET source PARENT_PATH include)
+    set(${source_output} "${source}" PARENT_SCOPE)
+    set(${include_output} "${include}" PARENT_SCOPE)
 endfunction()
 
 function(jucekit_module target)
@@ -479,8 +526,8 @@ function(jucekit_unit_names headers output)
 endfunction()
 
 function(jucekit_header_unit name header importer users)
-    if(NOT CMAKE_CXX_COMPILER_ID STREQUAL "Clang")
-        message(FATAL_ERROR "JuceKit builds header units with Clang only; ${CMAKE_CXX_COMPILER_ID} is configured, and ${header} is imported.")
+    if(NOT CMAKE_CXX_COMPILER_ID MATCHES "^(Clang|MSVC)$")
+        message(FATAL_ERROR "JuceKit builds header units with Clang or MSVC; ${CMAKE_CXX_COMPILER_ID} is configured, and ${header} is imported.")
     endif()
 
     add_library(${name}Object OBJECT "${header}")
@@ -519,31 +566,41 @@ function(jucekit_header_unit name header importer users)
     endforeach()
 
     set(prefix "${JUCEKIT_DRIVER_PREFIX}")
+    if(MSVC)
+        set(compiled "${CMAKE_BINARY_DIR}/JuceKit/${name}Object.ifc")
+        set(unit_file "${CMAKE_BINARY_DIR}/JuceKit/${name}.ifc")
+        set(options "/exportHeader" "SHELL:/ifcOutput \"${compiled}\"")
+    else()
+        set(compiled "$<TARGET_OBJECTS:${name}Object>")
+        set(unit_file "${CMAKE_BINARY_DIR}/JuceKit/${name}.pcm")
+        set(options "${prefix}-fmodule-header=user" "${prefix}-xc++-header" -Wno-unused-command-line-argument -Wno-experimental-header-units)
+    endif()
     set_source_files_properties("${header}" TARGET_DIRECTORY ${name}Object PROPERTIES
             LANGUAGE CXX
-            COMPILE_OPTIONS "${prefix}-fmodule-header=user;${prefix}-xc++-header;-Wno-unused-command-line-argument;-Wno-experimental-header-units")
+            COMPILE_OPTIONS "${options}")
     get_property(standard GLOBAL PROPERTY JUCEKIT_STANDARD_TARGET)
     if(standard)
         get_target_property(standard_file  ${standard} JUCEKIT_STANDARD_FILE)
         get_target_property(standard_stamp ${standard} JUCEKIT_STANDARD_STAMP)
         add_dependencies(${name}Object ${standard}Ready)
-        set_property(SOURCE "${header}" TARGET_DIRECTORY ${name}Object APPEND PROPERTY COMPILE_OPTIONS "${prefix}-fmodule-file=std=${standard_file}")
+        jucekit_standard_option("${standard_file}" standard_option)
+        set_property(SOURCE "${header}" TARGET_DIRECTORY ${name}Object APPEND PROPERTY COMPILE_OPTIONS "${standard_option}")
         set_property(SOURCE "${header}" TARGET_DIRECTORY ${name}Object APPEND PROPERTY OBJECT_DEPENDS "${standard_stamp}")
     endif()
 
-    set(unit_file "${CMAKE_BINARY_DIR}/JuceKit/${name}.pcm")
     add_custom_command(OUTPUT "${unit_file}"
-            COMMAND ${CMAKE_COMMAND} -E copy_if_different "$<TARGET_OBJECTS:${name}Object>" "${unit_file}"
+            COMMAND ${CMAKE_COMMAND} -E copy_if_different "${compiled}" "${unit_file}"
             DEPENDS "$<TARGET_OBJECTS:${name}Object>"
             VERBATIM)
     add_custom_target(${name} DEPENDS "${unit_file}")
-    set_target_properties(${name} PROPERTIES JUCEKIT_UNIT_FILE "${unit_file}")
+    set_target_properties(${name} PROPERTIES JUCEKIT_UNIT_FILE "${unit_file}" JUCEKIT_UNIT_HEADER "${header}")
 endfunction()
 
 function(jucekit_give_units target units sources)
     set(pending ${units})
     set(visited "")
     set(unit_files "")
+    set(options "")
     while(pending)
         list(POP_FRONT pending unit)
         if(unit IN_LIST visited)
@@ -551,20 +608,28 @@ function(jucekit_give_units target units sources)
         endif()
         list(APPEND visited ${unit})
         get_target_property(unit_file ${unit} JUCEKIT_UNIT_FILE)
+        get_target_property(unit_header ${unit} JUCEKIT_UNIT_HEADER)
         get_target_property(imports ${unit} JUCEKIT_UNIT_IMPORTS)
         list(APPEND unit_files "${unit_file}")
+        if(MSVC)
+            list(APPEND options "SHELL:/headerUnit \"${unit_header}=${unit_file}\"")
+        else()
+            list(APPEND options "${JUCEKIT_DRIVER_PREFIX}-fmodule-file=${unit_file}")
+        endif()
         if(imports)
             list(APPEND pending ${imports})
         endif()
         add_dependencies(${target} ${unit})
     endwhile()
 
-    list(TRANSFORM unit_files PREPEND "${JUCEKIT_DRIVER_PREFIX}-fmodule-file=" OUTPUT_VARIABLE options)
-    list(APPEND options -Wno-experimental-header-units)
+    if(NOT MSVC)
+        list(APPEND options -Wno-experimental-header-units)
+    endif()
     get_property(standard GLOBAL PROPERTY JUCEKIT_STANDARD_TARGET)
     if(standard)
         get_target_property(standard_file ${standard} JUCEKIT_STANDARD_FILE)
-        list(APPEND options "${JUCEKIT_DRIVER_PREFIX}-fmodule-file=std=${standard_file}")
+        jucekit_standard_option("${standard_file}" standard_option)
+        list(APPEND options "${standard_option}")
     endif()
     foreach(source IN LISTS sources)
         get_property(compile_options SOURCE "${source}" TARGET_DIRECTORY ${target} PROPERTY COMPILE_OPTIONS)
@@ -576,6 +641,14 @@ function(jucekit_give_units target units sources)
         set_property(SOURCE "${source}" TARGET_DIRECTORY ${target} PROPERTY COMPILE_OPTIONS ${compile_options})
         set_property(SOURCE "${source}" TARGET_DIRECTORY ${target} PROPERTY OBJECT_DEPENDS ${object_depends})
     endforeach()
+endfunction()
+
+function(jucekit_standard_option file output)
+    if(MSVC)
+        set(${output} "SHELL:/reference \"std=${file}\"" PARENT_SCOPE)
+    else()
+        set(${output} "${JUCEKIT_DRIVER_PREFIX}-fmodule-file=std=${file}" PARENT_SCOPE)
+    endif()
 endfunction()
 
 function(jucekit_checks)
@@ -593,4 +666,91 @@ function(jucekit_checks)
         add_test(NAME HeaderOverviews COMMAND "${Python3_EXECUTABLE}" "${tools}/CheckHeaderOverviews.py" ${checks_HEADERS})
         add_test(NAME HeaderOverviewFixtures COMMAND "${Python3_EXECUTABLE}" "${tools}/TestHeaderOverviews.py")
     endif()
+endfunction()
+
+function(jucekit_project)
+    cmake_parse_arguments(PARSE_ARGV 0 project "" "CONFIG;SETUP" "")
+    if(NOT project_CONFIG)
+        set(project_CONFIG JuceKit.json)
+    endif()
+    cmake_path(ABSOLUTE_PATH project_CONFIG BASE_DIRECTORY "${CMAKE_CURRENT_SOURCE_DIR}" NORMALIZE OUTPUT_VARIABLE config_file)
+    if(NOT EXISTS "${config_file}")
+        message(FATAL_ERROR "${config_file} does not exist; `cmake -P ${JUCEKIT_CMAKE_DIR}/Init.cmake`, run in the project folder, writes it.")
+    endif()
+    set_property(DIRECTORY APPEND PROPERTY CMAKE_CONFIGURE_DEPENDS "${config_file}")
+    set_property(GLOBAL PROPERTY JUCEKIT_PROJECT_SETUP "${project_SETUP}")
+    file(READ "${config_file}" config)
+
+    string(JSON count ERROR_VARIABLE problem LENGTH "${config}" modules)
+    if(problem)
+        message(FATAL_ERROR "${config_file}: ${problem}")
+    endif()
+    set(names "")
+    if(count GREATER 0)
+        math(EXPR last "${count} - 1")
+        foreach(index RANGE ${last})
+            string(JSON name MEMBER "${config}" modules ${index})
+            list(APPEND names "${name}")
+        endforeach()
+    endif()
+
+    set(standard ${PROJECT_NAME}Standard)
+    jucekit_standard_library(${standard} SETUP jucekit_project_setup)
+    set(CMAKE_CXX_MODULE_STD OFF PARENT_SCOPE)
+
+    foreach(name IN LISTS names)
+        string(JSON fields LENGTH "${config}" modules "${name}")
+        set(index 0)
+        while(index LESS fields)
+            string(JSON field MEMBER "${config}" modules "${name}" ${index})
+            if(NOT field MATCHES "^(folder|uses|privateUses|exclude)$")
+                message(WARNING "${config_file}: module ${name} has \"${field}\", which JuceKit does not read; a module takes folder, uses, privateUses and exclude.")
+            endif()
+            math(EXPR index "${index} + 1")
+        endwhile()
+        string(JSON folder ERROR_VARIABLE problem GET "${config}" modules "${name}" folder)
+        if(problem OR NOT IS_DIRECTORY "${CMAKE_CURRENT_SOURCE_DIR}/${folder}")
+            message(FATAL_ERROR "${config_file}: module ${name} names no folder that exists (\"folder\": \"${folder}\").")
+        endif()
+        jucekit_config_list("${config}" "${name}" uses     "${names}" uses)
+        jucekit_config_list("${config}" "${name}" privateUses "${names}" private)
+        jucekit_config_list("${config}" "${name}" exclude  "" exclude)
+
+        string(REPLACE "." "" target "${name}")
+        jucekit_module(${target} MODULE ${name} DIRECTORY "${folder}" EXCLUDE ${exclude} SETUP jucekit_project_setup)
+        target_link_libraries(${target} PUBLIC ${standard} ${uses} PRIVATE ${private})
+    endforeach()
+endfunction()
+
+function(jucekit_project_setup target)
+    target_compile_features(${target} PUBLIC cxx_std_23)
+    get_property(setup GLOBAL PROPERTY JUCEKIT_PROJECT_SETUP)
+    if(setup)
+        cmake_language(CALL ${setup} ${target})
+    endif()
+endfunction()
+
+function(jucekit_config_list config name key modules output)
+    string(JSON type ERROR_VARIABLE missing TYPE "${config}" modules "${name}" ${key})
+    set(values "")
+    if(type STREQUAL "STRING")
+        string(JSON values GET "${config}" modules "${name}" ${key})
+    elseif(type STREQUAL "ARRAY")
+        string(JSON count LENGTH "${config}" modules "${name}" ${key})
+        if(count GREATER 0)
+            math(EXPR last "${count} - 1")
+            foreach(index RANGE ${last})
+                string(JSON value GET "${config}" modules "${name}" ${key} ${index})
+                list(APPEND values "${value}")
+            endforeach()
+        endif()
+    endif()
+    set(named "")
+    foreach(value IN LISTS values)
+        if(value IN_LIST modules)
+            string(REPLACE "." "" value "${value}")
+        endif()
+        list(APPEND named "${value}")
+    endforeach()
+    set(${output} "${named}" PARENT_SCOPE)
 endfunction()
