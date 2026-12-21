@@ -10,8 +10,8 @@
 # library macOS ships (/usr/lib/libc++.1.dylib). The headers mark what each macOS release's library
 # has, so naming something the deployment target's library lacks fails to compile, never at run
 # time. LLVM also brings the std module's source, which the SDK does not;
-# CMAKE_CXX_STDLIB_MODULES_JSON names the file that says where it is, and arsnova_standard_library
-# in ArsNova.cmake builds the module from it.
+# CMAKE_CXX_STDLIB_MODULES_JSON names the file that says where it is, and jucekit_standard_library
+# in JuceKit.cmake builds the module from it.
 #
 # The linker is the system's, named outright so that no other ld on PATH is picked up. The archiver
 # is LLVM's, named outright too: a Release build links with LTO, and an archive of LLVM bitcode
