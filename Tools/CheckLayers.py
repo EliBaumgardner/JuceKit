@@ -8,9 +8,10 @@ file are scanned as one tree, so a directory is named by its path under a root (
 A primary interface's own re-exports (export import :Partition;) are the module's definition, not
 dependencies.
 
-No two directories may depend on each other, directly or through others. The layer file may also
-list ranks, an order in which a directory uses only directories on later rows; a layer file without
-ranks checks the cycles alone. Its external rules deny a top-level directory some library headers;
+No two directories may depend on each other, directly or through others. The rules are the
+"layers" section of the project's JuceKit.json, or a file of their own given with --layers. They may
+list ranks, an order in which a directory uses only directories on later rows; rules without ranks
+check the cycles alone. Their external rules deny a top-level directory some library headers;
 a file that includes or imports a project header is held to the library headers that header reaches,
 so a header unit cannot carry a denied library into a directory.
 """
@@ -51,6 +52,8 @@ def load_layers(path):
     except (ValueError, RecursionError) as error:
         raise ValueError(f"{path}: {error}") from error
 
+    if isinstance(layers, dict) and ({"modules", "layers"} & set(layers)):
+        layers = layers.get("layers", {})
     if not isinstance(layers, dict):
         return load_ranks(path, layers), {}, {}, []
     if set(layers) - {"roots", "ranks", "external", "testOnly"}:
@@ -500,12 +503,12 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--source", type=Path, action="append", help="an include root to scan; repeat for several (default: the roots in the layer file)")
     parser.add_argument("--root", type=Path, default=Path.cwd(), help="the project directory the layer file's roots are named from (default: the current directory)")
-    parser.add_argument("--layers", type=Path, required=True)
+    parser.add_argument("--layers", type=Path, help="the layer rules: a JuceKit.json, whose \"layers\" section is read, or a file of their own (default: JuceKit.json in --root)")
     parser.add_argument("--json", action="store_true", help="write a machine-readable report")
     parser.add_argument("--check", action="store_true", help="exit 1 if the scan finds violations")
     options = parser.parse_args()
     try:
-        ranks, rules, test_only, roots = load_layers(options.layers)
+        ranks, rules, test_only, roots = load_layers(options.layers or options.root / "JuceKit.json")
         sources = options.source or [options.root / root for root in roots] or [options.root / "Source"]
         report = scan(sources, ranks, rules, test_only)
     except (OSError, ValueError) as error:

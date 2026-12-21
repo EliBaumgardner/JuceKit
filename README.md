@@ -158,26 +158,29 @@ Targets added with `add_subdirectory`, such as JUCE's, are not read.
 ### Checks
 
 ```cmake
-jucekit_checks(LAYERS ${CMAKE_CURRENT_SOURCE_DIR}/CMake/layers.json HEADERS ${CMAKE_CURRENT_SOURCE_DIR}/Source)
+jucekit_checks(HEADERS ${CMAKE_CURRENT_SOURCE_DIR}/Source)
 ```
 
-- `LAYERS` adds the ctest `SourceLayers`, which fails when two source folders depend on each other or a folder uses a library it is denied. Run it by hand with `python3 <JuceKit>/Tools/CheckLayers.py --check --layers CMake/layers.json`.
+- The ctest `SourceLayers` is added when `JuceKit.json` has a `"layers"` section. It fails when two source folders depend on each other or a folder uses a library it is denied. Run it by hand with `python3 <JuceKit>/Tools/CheckLayers.py --check`.
 - `HEADERS` adds `HeaderOverviews`, which fails when a header or module interface does not start with a comment that describes it.
 
-A project can include `Tools/Checks.cmake` alone to use only the checks.
+A project can include `Tools/Checks.cmake` alone to use only the checks; its `JuceKit.json` then needs only `"layers"`.
 
 ```json
 {
-  "roots": ["Source"],
-  "external": {
-    "Core": { "deny": ["juce_", "UI/"] },
-    "Processor": { "deny": ["juce_gui_basics/", "UI/"], "allow": ["UI/Theme/InterfaceIdentifiers.h"] }
-  },
-  "testOnly": { "Processor": ["EventManager"] }
+  "modules": { ... },
+  "layers": {
+    "roots": ["Source"],
+    "external": {
+      "Core": { "deny": ["juce_", "UI/"] },
+      "Processor": { "deny": ["juce_gui_basics/", "UI/"], "allow": ["UI/Theme/InterfaceIdentifiers.h"] }
+    },
+    "testOnly": { "Processor": ["EventManager"] }
+  }
 }
 ```
 
-- `roots` (required): the folders checked. A folder is named by its path inside a root.
+- `roots`: the folders checked (`Source` when left out). A folder is named by its path inside a root.
 - `external`: library headers a top-level folder may not use, by prefix, with `allow` for exceptions. Headers reached through an imported header count.
 - `testOnly`: names a module exports only for its tests. Any other folder that uses one fails.
 

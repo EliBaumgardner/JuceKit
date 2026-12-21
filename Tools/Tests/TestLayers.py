@@ -146,6 +146,18 @@ class LayerTests(unittest.TestCase):
         self.assertIn("Second/Open.cppm:3 -> <Gui/Window.h>", human)
         self.assertIn("First/A.cppm:4 -> Probe", human)
 
+    def test_layers_section_of_jucekit_json_is_the_default(self):
+        (self.root / "JuceKit.json").write_text(json.dumps({
+            "modules": {"App.Core": {"folder": "Source/Core"}},
+            "layers": {"roots": ["Source"], "external": {"Core": {"deny": ["Gui/"]}}},
+        }), encoding="utf-8")
+        self.write("Core/A.h", '#include <Gui/Window.h>\n')
+        result = subprocess.run([sys.executable, str(CHECKER), "--check", "--json"], cwd=self.root, text=True, capture_output=True, check=False)
+        self.assertEqual(result.returncode, 1, result.stderr)
+        self.assertEqual(json.loads(result.stdout)["external_violations"], [
+            {"source": "Core/A.h", "line": 1, "target": "Gui/Window.h"}
+        ])
+
     def test_imports_are_dependencies(self):
         self.write("Fourth/Fourth.cppm", 'export module App.Fourth;\nexport import :D;\nexport import :Low;\n')
         self.write("Fourth/D.cppm", 'export module App.Fourth:D;\n')
