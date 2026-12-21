@@ -22,8 +22,10 @@
 # with LTO, and an archive of LLVM bitcode written by another ar on PATH (a GNU ar writes a symbol
 # table the system linker cannot read) fails to link.
 #
-# Linux. The compiler is told to use libc++ (-stdlib=libc++), and the std module's manifest is the
-# one that compiler reports for it. LLVM's archiver is used when it sits beside the compiler.
+# Linux. A compiler, std manifest or flags passed on the command line (or in CXX) are kept; otherwise
+# the newest clang++ on PATH is used. The compiler is told to use libc++ (-stdlib=libc++), and the
+# std module's manifest is the one that compiler reports for it, or the one in the lib folder beside
+# it. LLVM's archiver is used when it sits beside the compiler.
 
 if(CMAKE_GENERATOR MATCHES "Ninja" AND NOT CMAKE_MAKE_PROGRAM)
     file(GLOB clion_ninja LIST_DIRECTORIES true "/Applications/CLion*.app/Contents/bin/ninja/mac/*")
@@ -63,32 +65,50 @@ if(CMAKE_HOST_APPLE)
     set(CMAKE_SHARED_LINKER_FLAGS_INIT "--ld-path=/usr/bin/ld")
     set(CMAKE_MODULE_LINKER_FLAGS_INIT "--ld-path=/usr/bin/ld")
 elseif(CMAKE_HOST_UNIX)
-    if(DEFINED LLVM_ROOT)
-        set(llvm_bin "${LLVM_ROOT}/bin")
+    if(DEFINED CMAKE_CXX_COMPILER)
+        set(compiler "${CMAKE_CXX_COMPILER}")
+    elseif(DEFINED ENV{CXX})
+        set(compiler "$ENV{CXX}")
+    else()
+        if(DEFINED LLVM_ROOT)
+            set(llvm_bin "${LLVM_ROOT}/bin")
+        endif()
+        find_program(compiler NAMES clang++-23 clang++-22 clang++-21 clang++-20 clang++-19 clang++ HINTS ${llvm_bin} NO_CACHE)
+        if(NOT compiler)
+            message(FATAL_ERROR "No clang++ found: install LLVM Clang 19 or later with libc++, or set LLVM_ROOT to an LLVM install.")
+        endif()
+        string(REGEX REPLACE "\\+\\+(-[0-9]+)?$" "\\1" clang "${compiler}")
+        set(CMAKE_C_COMPILER   "${clang}")
+        set(CMAKE_CXX_COMPILER "${compiler}")
+        cmake_path(GET compiler PARENT_PATH compiler_directory)
+        if(EXISTS "${compiler_directory}/llvm-ar")
+            set(CMAKE_AR     "${compiler_directory}/llvm-ar"     CACHE FILEPATH "Archiver for the LLVM bitcode a Release build makes")
+            set(CMAKE_RANLIB "${compiler_directory}/llvm-ranlib" CACHE FILEPATH "Index writer for those archives")
+        endif()
     endif()
-    find_program(JUCEKIT_CLANGXX NAMES clang++ clang++-22 clang++-21 clang++-20 clang++-19 HINTS ${llvm_bin} NO_CACHE)
-    if(NOT JUCEKIT_CLANGXX)
-        message(FATAL_ERROR "No clang++ found: install LLVM Clang 19 or later with libc++, or set LLVM_ROOT to an LLVM install.")
-    endif()
-    string(REGEX REPLACE "\\+\\+(-[0-9]+)?$" "\\1" clang "${JUCEKIT_CLANGXX}")
-    cmake_path(GET JUCEKIT_CLANGXX PARENT_PATH compiler_directory)
 
-    set(CMAKE_C_COMPILER   "${clang}")
-    set(CMAKE_CXX_COMPILER "${JUCEKIT_CLANGXX}")
     set(CMAKE_CXX_FLAGS_INIT "-stdlib=libc++")
     set(CMAKE_EXE_LINKER_FLAGS_INIT    "-stdlib=libc++")
     set(CMAKE_SHARED_LINKER_FLAGS_INIT "-stdlib=libc++")
     set(CMAKE_MODULE_LINKER_FLAGS_INIT "-stdlib=libc++")
 
-    if(EXISTS "${compiler_directory}/llvm-ar")
-        set(CMAKE_AR     "${compiler_directory}/llvm-ar"     CACHE FILEPATH "Archiver for the LLVM bitcode a Release build makes" FORCE)
-        set(CMAKE_RANLIB "${compiler_directory}/llvm-ranlib" CACHE FILEPATH "Index writer for those archives" FORCE)
+    if(NOT DEFINED CMAKE_CXX_STDLIB_MODULES_JSON)
+        execute_process(COMMAND "${compiler}" -stdlib=libc++ -print-file-name=libc++.modules.json
+                OUTPUT_VARIABLE manifest OUTPUT_STRIP_TRAILING_WHITESPACE)
+        if(NOT IS_ABSOLUTE "${manifest}")
+            find_program(found_compiler "${compiler}" NO_CACHE)
+            file(REAL_PATH "${found_compiler}" real_compiler)
+            cmake_path(GET real_compiler PARENT_PATH real_directory)
+            foreach(candidate IN ITEMS "${real_directory}/../lib/libc++.modules.json" "${real_directory}/../lib/c++/libc++.modules.json")
+                if(EXISTS "${candidate}")
+                    cmake_path(SET manifest NORMALIZE "${candidate}")
+                    break()
+                endif()
+            endforeach()
+        endif()
+        if(NOT IS_ABSOLUTE "${manifest}" OR NOT EXISTS "${manifest}")
+            message(FATAL_ERROR "${compiler} names no libc++.modules.json: install LLVM's libc++ 18.1.2 or later beside it, or pass CMAKE_CXX_STDLIB_MODULES_JSON.")
+        endif()
+        set(CMAKE_CXX_STDLIB_MODULES_JSON "${manifest}")
     endif()
-
-    execute_process(COMMAND "${JUCEKIT_CLANGXX}" -stdlib=libc++ -print-file-name=libc++.modules.json
-            OUTPUT_VARIABLE manifest OUTPUT_STRIP_TRAILING_WHITESPACE)
-    if(NOT IS_ABSOLUTE "${manifest}" OR NOT EXISTS "${manifest}")
-        message(FATAL_ERROR "${JUCEKIT_CLANGXX} names no libc++.modules.json: install LLVM's libc++ 18.1.2 or later beside it.")
-    endif()
-    set(CMAKE_CXX_STDLIB_MODULES_JSON "${manifest}")
 endif()
