@@ -3,10 +3,13 @@ name: tools
 permissions:
   contents: read
 
+# A push or pull request that changes only Markdown runs nothing.
 on:
   push:
     branches: [main]
+    paths-ignore: &docs ['**.md']
   pull_request:
+    paths-ignore: *docs
   workflow_dispatch:
 
 concurrency:
