@@ -3,7 +3,7 @@
 #     cmake -DWORK=<empty scratch folder> -P Tools/Tests/TestProject.cmake
 #
 # It copies the project, runs Init.cmake in it, then configures with the debug preset Init wrote,
-# builds and runs the project's test. Any step that fails stops it with that step's output. JuceKit's
+# checks that CMake makes no second copy of a module, builds and runs the project's test. Any step that fails stops it with that step's output. JuceKit's
 # CI runs it on macOS, Linux and Windows.
 
 cmake_minimum_required(VERSION 3.28)
@@ -26,6 +26,11 @@ endfunction()
 
 run("${CMAKE_COMMAND}" -P "${tools}/Init.cmake")
 run("${CMAKE_COMMAND}" --preset debug)
+file(READ "${project}/cmake-build-debug/build.ninja" build_rules)
+string(REGEX MATCH "Smoke[A-Za-z]*@synth_[0-9]+" copy "${build_rules}")
+if(copy)
+    message(FATAL_ERROR "CMake compiles a second copy of a module (${copy}): a program's target options differ from the module's.")
+endif()
 run("${CMAKE_COMMAND}" --build --preset debug)
 run("${CMAKE_CTEST_COMMAND}" --test-dir cmake-build-debug --output-on-failure)
 message(STATUS "The test project was set up, built and run.")

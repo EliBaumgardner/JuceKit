@@ -5,7 +5,7 @@ JuceKit holds two libraries. A project can use either one, or both; neither need
 | Library | Folder | What it is | How a project adds it | Needs |
 |---|---|---|---|---|
 | KitUI | `UI/` | JUCE UI components | `add_subdirectory(<JuceKit>/UI)` after JUCE | JUCE, C++20 |
-| Tools | `Tools/` | CMake build tools for C++20 named modules | `cmake -P <JuceKit>/Tools/Init.cmake`, once | CMake 3.28+, Ninja, Clang 19+ with libc++ or MSVC; Python 3.9 for the checks |
+| Tools | `Tools/` | CMake build tools for C++20 named modules | `cmake -P <JuceKit>/Tools/Init.cmake`, once | CMake 3.28+, Ninja, Clang 23+ with libc++ or MSVC; Python 3.9 for the checks |
 
 `External/` holds JUCE (a submodule) and libvterm, the terminal emulator `UI/Terminal/` uses.
 
@@ -185,8 +185,8 @@ A project can include `Tools/Checks.cmake` alone to use only the checks.
 
 | System | Compiler | Tested in CI |
 |---|---|---|
-| macOS | Homebrew LLVM Clang 19 or later | macOS 15, Clang 23 |
-| Linux | Clang 19 or later with its libc++ (`libc++-<version>-dev`) | Ubuntu 26.04, Clang 22 |
+| macOS | Homebrew LLVM Clang 23 or later | macOS 15, Clang 23 |
+| Linux | Clang 23 or later with its libc++, from [apt.llvm.org](https://apt.llvm.org) | Ubuntu 26.04, Clang 23 |
 | Windows | MSVC from Visual Studio 2022 17.6 or later, run from a developer prompt (JUCE does not build with MinGW) | Windows Server 2025, MSVC 19.52 |
 
-CI tests each system with CMake 4.4 and 4.5. CMake 4.5 builds its own copy of the std module for every file; JuceKit gives it a placeholder in place of std, so the one std module stays JuceKit's.
+CI tests each system with CMake 4.4 and 4.5. Clang 22 and earlier refuse a library header that follows `import std;` in an imported header, so JuceKit stops with that message on them.

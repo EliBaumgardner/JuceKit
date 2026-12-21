@@ -1,6 +1,6 @@
 #pragma once
 
-#if defined(__clang__) && __clang_major__ >= 23
+#ifndef _MSC_VER
 import std;
 #endif
 
@@ -34,9 +34,8 @@ import std;
     target JuceKit reads, and JuceKit compiles it once as a header unit, like any header a file
     imports.
 
-    The unit also imports std where the compiler allows it, after the headers on MSVC and before
-    them on Clang 23 and later. Clang 22 and earlier reject a library header that follows import std
-    in a header unit, so there it includes the headers only.
+    The unit also imports std, so its standard declarations are the std module's: before the
+    headers on Clang, after them on MSVC, which refuses them the other way round.
 
     assert follows NDEBUG as the unit was compiled, so it is on in a Debug build and off in a
     Release build, the same for every file of the build.

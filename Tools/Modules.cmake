@@ -15,6 +15,11 @@
 
 include_guard(GLOBAL)
 
+if(CMAKE_CXX_COMPILER_ID STREQUAL "Clang" AND CMAKE_CXX_COMPILER_VERSION VERSION_LESS 23)
+    message(FATAL_ERROR "JuceKit needs Clang 23 or later, and ${CMAKE_CXX_COMPILER} is Clang ${CMAKE_CXX_COMPILER_VERSION}. "
+            "Clang 22 and earlier refuse a library header that follows `import std;` in an imported header.")
+endif()
+
 include("${CMAKE_CURRENT_LIST_DIR}/HeaderUnits.cmake")
 
 function(jucekit_standard_library target)
@@ -62,7 +67,8 @@ function(jucekit_standard_library target)
     if(standard_SETUP)
         cmake_language(CALL ${standard_SETUP} ${target})
     endif()
-    target_compile_options(${target} PRIVATE $<$<CXX_COMPILER_ID:Clang>:-Wno-reserved-module-identifier ${JUCEKIT_DRIVER_PREFIX}-fmodules-reduced-bmi>)
+    jucekit_reduced_interfaces(${target} "${source}")
+    target_compile_options(${target} PRIVATE $<$<CXX_COMPILER_ID:Clang>:-Wno-reserved-module-identifier>)
 
     set(stamp "${CMAKE_CURRENT_BINARY_DIR}/JuceKit/${target}.stamp")
     add_custom_command(OUTPUT "${stamp}" COMMAND ${CMAKE_COMMAND} -E touch "${stamp}" DEPENDS "$<TARGET_FILE:${target}>" VERBATIM)
@@ -148,6 +154,16 @@ function(jucekit_module target)
     if(module_SETUP)
         cmake_language(CALL ${module_SETUP} ${target})
     endif()
-    target_compile_options(${target} PRIVATE $<$<CXX_COMPILER_ID:Clang>:${JUCEKIT_DRIVER_PREFIX}-fmodules-reduced-bmi>)
+    jucekit_reduced_interfaces(${target} "${implementations};${interfaces};${generated}/Exports.cppm")
     set_target_properties(${target} PROPERTIES CXX_SCAN_FOR_MODULES ON JUCEKIT_MODULE TRUE)
+endfunction()
+
+# Clang's -fmodules-reduced-bmi goes on each file, not on the target: CMake 4.5 compiles a module
+# again for every program or test whose target options differ from the module's, and a second std
+# or module beside the one the header units read breaks the build.
+function(jucekit_reduced_interfaces target sources)
+    foreach(source IN LISTS sources)
+        set_property(SOURCE "${source}" TARGET_DIRECTORY ${target} APPEND PROPERTY COMPILE_OPTIONS
+                "$<$<CXX_COMPILER_ID:Clang>:${JUCEKIT_DRIVER_PREFIX}-fmodules-reduced-bmi>")
+    endforeach()
 endfunction()

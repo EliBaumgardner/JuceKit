@@ -54,11 +54,12 @@ jobs:
         if: matrix.system == 'macos'
         run: brew install llvm ninja
 
-      - name: Install Clang, libc++ and Ninja
+      - name: Install Clang 23, libc++ and Ninja
         if: matrix.system == 'linux'
         run: |
-          sudo apt-get update
-          sudo apt-get install -y clang-22 clang-tools-22 libc++-22-dev libc++abi-22-dev ninja-build
+          curl -fsSL https://apt.llvm.org/llvm.sh -o "$RUNNER_TEMP/llvm.sh"
+          sudo bash "$RUNNER_TEMP/llvm.sh" 23
+          sudo apt-get install -y clang-tools-23 libc++-23-dev libc++abi-23-dev ninja-build
 
       - name: Open the Visual Studio developer prompt
         if: matrix.system == 'windows'

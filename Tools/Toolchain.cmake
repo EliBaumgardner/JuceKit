@@ -1,9 +1,8 @@
 # Picks the compiler for a project of C++20 named modules. A project names this file as its
 # toolchain before project(), unless another toolchain is given. CMake can build named modules only
 # with a compiler whose dependency scanner it supports, and header units need Clang or MSVC:
-#   - macOS: Homebrew's LLVM Clang 19 or later. Apple's clang cannot scan named modules.
-#   - Linux: Clang 19 or later with libc++ 18.1.2 or later, the first libc++ CMake builds
-#     `import std;` from.
+#   - macOS: Homebrew's LLVM Clang 23 or later. Apple's clang cannot scan named modules.
+#   - Linux: Clang 23 or later with its libc++ (apt.llvm.org has both).
 #   - Windows: MSVC (cl.exe) from Visual Studio 2022 17.6 or later, run from a developer prompt.
 #     JUCE does not build with MinGW.
 # LLVM_ROOT points at a different LLVM install. Ninja is the generator; when it is not on PATH, the
@@ -67,7 +66,7 @@ elseif(CMAKE_HOST_UNIX)
         # The newest clang++ whose LLVM folder has libc++'s module manifest, since a newer compiler
         # may be installed without its libc++; the newest clang++ found when none has one.
         set(compiler "")
-        foreach(name IN ITEMS clang++-23 clang++-22 clang++-21 clang++-20 clang++-19 clang++)
+        foreach(name IN ITEMS clang++-26 clang++-25 clang++-24 clang++-23 clang++)
             find_program(candidate_compiler ${name} HINTS ${llvm_bin} NO_CACHE)
             if(NOT candidate_compiler)
                 continue()
@@ -84,7 +83,7 @@ elseif(CMAKE_HOST_UNIX)
             unset(candidate_compiler)
         endforeach()
         if(NOT compiler)
-            message(FATAL_ERROR "No clang++ found: install LLVM Clang 19 or later with libc++, or set LLVM_ROOT to an LLVM install.")
+            message(FATAL_ERROR "No clang++ found: install LLVM Clang 23 or later with libc++, or set LLVM_ROOT to an LLVM install.")
         endif()
         string(REGEX REPLACE "\\+\\+(-[0-9]+)?$" "\\1" clang "${compiler}")
         set(CMAKE_C_COMPILER   "${clang}")
