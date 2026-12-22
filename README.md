@@ -4,11 +4,11 @@
 
 **Reusable parts for JUCE applications and plugins.**
 
-A library of interface components, and a set of build tools for C++ named modules. Use either one, or both.
+A library of interface components, a set of build tools for C++ named modules, and a command that builds a plugin and opens it in a DAW. Use any of them on its own.
 
 [![tools](https://github.com/EliBaumgardner/JuceKit/actions/workflows/tools.yml/badge.svg)](https://github.com/EliBaumgardner/JuceKit/actions/workflows/tools.yml)
 
-[What it is](#what-it-is) · [What it contains](#what-it-contains) · [Building](#building) · [KitUI guide](Documentation/KitUI.md) · [Tools guide](Documentation/Tools.md)
+[What it is](#what-it-is) · [What it contains](#what-it-contains) · [Building](#building) · [KitUI guide](Documentation/KitUI.md) · [Tools guide](Documentation/Tools.md) · [Launcher guide](Launcher/README.md)
 
 </div>
 
@@ -16,12 +16,13 @@ A library of interface components, and a set of build tools for C++ named module
 
 ## What it is
 
-JuceKit holds two libraries that share a repository but not code. A project takes the one it needs, and neither needs the other.
+JuceKit holds three parts that share a repository but not code. Take the ones you need; none needs another.
 
 - **KitUI** is a library of [JUCE](https://juce.com) components: buttons, bars, menus, dialogs, value editors, a code editor, a terminal, a piano keyboard and a node canvas, all drawn by one look-and-feel with its own fonts and icons.
 - **The tools** build a C++ project written as named modules with CMake. The project lists its modules once in a file called `JuceKit.json`, and from then on adding a class means only writing its files.
+- **The launcher**, JuceLoader, is the `run-plugin` command: it builds a JUCE plugin and opens it in Ableton Live, or opens the project's standalone app. It is macOS only, is installed once on your machine, and works with any JUCE project built with CMake, whether or not the project uses JuceKit.
 
-[SequenceTree](https://github.com/EliBaumgardner/SequenceTree) and [Kit-Cat](https://github.com/EliBaumgardner/Kit-Cat) use both.
+[SequenceTree](https://github.com/EliBaumgardner/SequenceTree) and [Kit-Cat](https://github.com/EliBaumgardner/Kit-Cat) use both libraries.
 
 ## What it contains
 
@@ -29,6 +30,7 @@ JuceKit holds two libraries that share a repository but not code. A project take
 |---|---|
 | `UI/` | KitUI: its components, its look-and-feel, and its fonts and icons in `UI/Resources/` |
 | `Tools/` | the build tools: CMake files, the compiler setup, two source checks written in Python, and the tools' own tests |
+| `Launcher/` | JuceLoader: the `run-plugin` command, its installer, documentation and tests |
 | `External/JUCE` | JUCE, as a Git submodule |
 | `External/libvterm` | libvterm, the terminal emulator KitUI's terminal uses |
 | `Documentation/` | the full guides to KitUI and the tools |
@@ -89,10 +91,23 @@ cmake --build --preset debug
 
 Module files that use JUCE or KitUI need one more step, which the tools guide explains along with the install commands for each system.<sub>[2][tools]</sub> The KitUI guide shows a complete `CMakeLists.txt`.<sub>[1][kitui]</sub>
 
+### The launcher
+
+Needs macOS and Python 3.9 or later. Install it from a clone of its own, not from a project's submodule:
+
+```bash
+git clone https://github.com/EliBaumgardner/JuceKit.git
+./JuceKit/Launcher/install.sh
+```
+
+Then run `run-plugin init` once inside your project, and `run-plugin` to build and open it.
+
 ## Documentation
 
 1. [KitUI guide][kitui] lists every component, says how to add KitUI to a project, and gives the rules for using it.
 2. [Tools guide][tools] covers setting up a project, `JuceKit.json`, writing module files, using JUCE and KitUI from modules, and the source checks.
+3. [Launcher guide][launcher] covers installing `run-plugin`, its commands, the dev set and testing a plugin in Live.
 
 [kitui]: Documentation/KitUI.md
 [tools]: Documentation/Tools.md
+[launcher]: Launcher/README.md

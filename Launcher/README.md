@@ -35,15 +35,17 @@ It is a tool on your machine, like CMake itself. A project never refers to it: n
 
 ## Installing
 
+JuceLoader is the `Launcher/` folder of [JuceKit](../README.md). It uses nothing else in JuceKit, and a project does not need JuceKit to be run with it.
+
 **Requirements:** macOS, Python 3.9 or newer (the Xcode command line tools provide it), CMake, and a JUCE project built with CMake.
 
 ```bash
-git clone https://github.com/EliBaumgardner/JuceLoader.git
-cd JuceLoader
-./install.sh
+git clone https://github.com/EliBaumgardner/JuceKit.git
+cd JuceKit
+./Launcher/install.sh
 ```
 
-`install.sh` links `run-plugin` into `~/.local/bin` (set `JUCELOADER_BIN` to choose another folder) and warns if that folder is not on your `PATH`. Updating is a `git pull`; the link keeps pointing at the checkout.
+`install.sh` links `run-plugin` into `~/.local/bin` (set `JUCELOADER_BIN` to choose another folder) and warns if that folder is not on your `PATH`. Updating is a `git pull`; the link keeps pointing at the checkout. The clone does not need JuceKit's submodules. Install from a clone of its own, not from the JuceKit inside a project: one `run-plugin` serves every project, so `install.sh` refuses a checkout that is a project's submodule.
 
 ## Getting started
 
@@ -220,21 +222,22 @@ Nothing is written inside a project.
 ## Running the tests
 
 ```bash
+cd Launcher
 python3 -m unittest discover -s tests
 ```
 
 To check against the real Ableton Live, run this from a set-up project whose plugin is built and installed:
 
 ```bash
-python3 /path/to/JuceLoader/tests/e2e/live_smoke.py
+python3 /path/to/JuceKit/Launcher/tests/e2e/live_smoke.py
 ```
 
 It copies the dev set twice into a temporary folder, once with the plugin saved under other codes and once with the plugin removed. Each copy is opened through `run-plugin --no-build`, and Live's own `Log.txt` must show the plugin restored with the class id the build is configured with. Your dev set, settings and launch record are not touched. Live is closed after each case. If Live is open when the check starts it is closed first, and unsaved changes in it are discarded.
 
-The unit tests also run on every push through GitHub Actions (`.github/workflows/test.yml`, macOS, Python 3.9 and 3.13). Live cannot run there, so the check above stays on your machine. To run the unit tests before each push, and the Live check as well when a project is named:
+The unit tests also run on every push that changes `Launcher/`, through GitHub Actions (`.github/workflows/launcher.yml`, macOS, Python 3.9 and 3.13). Live cannot run there, so the check above stays on your machine. To run the unit tests before each push, and the Live check as well when a project is named, run this from the JuceKit folder:
 
 ```bash
-git config core.hooksPath scripts
+git config core.hooksPath Launcher/scripts
 export JUCELOADER_SMOKE_PROJECT=~/path/to/a/project   # optional: adds the Live check
 ```
 

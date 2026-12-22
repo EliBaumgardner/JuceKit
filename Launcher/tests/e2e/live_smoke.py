@@ -3,7 +3,7 @@
 
 Run from a JUCE project that run-plugin is set up for, with the plugin already built and installed:
 
-    python3 /path/to/JuceLoader/tests/e2e/live_smoke.py [--set FILE]
+    python3 /path/to/JuceKit/Launcher/tests/e2e/live_smoke.py [--set FILE]
 
 Two copies of the project's dev set are made in a temporary folder, one with the plugin saved under
 other codes and one with the plugin removed. Each is opened with `run-plugin --no-build`, which must

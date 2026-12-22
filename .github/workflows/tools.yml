@@ -3,13 +3,14 @@ name: tools
 permissions:
   contents: read
 
-# A push or pull request that changes only Markdown runs nothing.
+# A push or pull request that changes only Markdown or the launcher runs nothing here;
+# launcher.yml tests the launcher.
 on:
   push:
     branches: [main]
-    paths-ignore: &docs ['**.md']
+    paths-ignore: &skipped ['**.md', 'Launcher/**', '.github/workflows/launcher.yml']
   pull_request:
-    paths-ignore: *docs
+    paths-ignore: *skipped
   workflow_dispatch:
 
 concurrency:

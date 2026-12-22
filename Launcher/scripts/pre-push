@@ -1,12 +1,12 @@
 #!/bin/sh
 # Runs before every push: the unit tests, and the check against the real Ableton Live when
 # JUCELOADER_SMOKE_PROJECT names a set-up JUCE project whose plugin is built and installed.
-# Turn it on with: git config core.hooksPath scripts
+# Turn it on with: git config core.hooksPath Launcher/scripts
 set -e
-repo="$(git rev-parse --show-toplevel)"
-cd "$repo"
+launcher="$(cd "$(dirname "$0")/.." && pwd -P)"
+cd "$launcher"
 python3 -m unittest discover -s tests
 if [ -n "$JUCELOADER_SMOKE_PROJECT" ]; then
     cd "$JUCELOADER_SMOKE_PROJECT"
-    python3 "$repo/tests/e2e/live_smoke.py"
+    python3 "$launcher/tests/e2e/live_smoke.py"
 fi
