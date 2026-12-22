@@ -4,7 +4,7 @@ This is the technical companion to the [README](../README.md). It follows one ru
 
 ## 1. The modules
 
-Everything is in the `juceloader` package, in Python's standard library only, so that installing JuceLoader means cloning it and linking one file. The one exception is `juceloader/native/jlhelper.swift`, because the standard library cannot open MIDI ports or list another app's windows; `native` compiles it with `swiftc` the first time a test needs it. `bin/run-plugin` puts the checkout on `sys.path` and calls `cli.main`.
+Everything is in the `juceloader` package, in Python's standard library only, so that installing JuceLoader means cloning JuceKit and linking one file. The one exception is `juceloader/native/jlhelper.swift`, because the standard library cannot open MIDI ports or list another app's windows; `native` compiles it with `swiftc` the first time a test needs it. `bin/run-plugin` puts the checkout on `sys.path` and calls `cli.main`.
 
 | Module | Holds | Calls |
 |---|---|---|
