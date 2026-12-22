@@ -3,6 +3,7 @@
 import gzip
 import os
 import re
+import subprocess
 import tempfile
 import time
 import xml.etree.ElementTree as ET
@@ -10,6 +11,8 @@ from pathlib import Path
 from typing import Optional
 from xml.sax.saxutils import escape
 
+from juceloader import midi
+from juceloader.config import TestSettings
 from juceloader.daws.base import LoadVerdict, SessionHolding
 from juceloader.daws.macapp import MacDaw
 from juceloader.errors import LoaderError
@@ -28,6 +31,7 @@ UID_CODE_FIELD = re.compile(r'(<Fields\.([23]) Value=")-?\d+(")')
 BRANCH_DEVICE_ID = re.compile(r"(device:vst3:[a-z-]+:)[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}")
 NEXT_POINTEE_ID = re.compile(r'<NextPointeeId Value="(\d+)"')
 FIRST_DEVICE_CHAIN = re.compile(r"<DeviceChain>\s*<Devices\s*(/>|>)")
+PRESS_SPACE_SCRIPT = 'tell application id "com.ableton.live" to activate\ndelay 0.5\ntell application "System Events" to key code 49'
 
 
 def _saved_codes(info: ET.Element) -> Optional[PluginCodes]:
@@ -227,6 +231,25 @@ def load_verdict(text: str, plugin_name: str, codes: Optional[PluginCodes]) -> O
     return None
 
 
+def log_errors(text: str, plugin_name: str) -> list[str]:
+    """The lines of Live's log text that report an error and name the plugin."""
+    return [line.strip() for line in text.splitlines() if "error" in line.lower() and plugin_name in line]
+
+
+def remote_port(settings: TestSettings) -> str:
+    """The MIDI destination Live's mapped transport notes are sent to; a play or stop note needs one."""
+    if not settings.remote_port:
+        raise LoaderError("a play or stop note is set but no remote port; run-plugin init --remote-port NAME names the MIDI port Live takes remote control from")
+    return settings.remote_port
+
+
+def press_space() -> None:
+    """Bring Live to the front and press the space bar, which starts and stops its transport."""
+    result = subprocess.run(["osascript", "-e", PRESS_SPACE_SCRIPT], capture_output=True, text=True, timeout=20, check=False)
+    if result.returncode != 0:
+        raise LoaderError(f"could not press the space bar in Live (allow your terminal under Privacy & Security, Accessibility): {result.stderr.strip()}")
+
+
 class Ableton(MacDaw):
     """DAW adapter for Ableton Live."""
 
@@ -238,8 +261,32 @@ class Ableton(MacDaw):
     editable_formats = ("vst3",)
     checked_formats = ("vst3",)
     bundle_id = "com.ableton.live"
+    process_name = "Live"
     app_glob = "Ableton Live*.app"
     app_env = "JUCELOADER_ABLETON_APP"
+
+    def start_playback(self, settings: TestSettings) -> str:
+        """Start Live's transport: the mapped play note when one is set, else the space bar."""
+        if settings.play_note is None:
+            press_space()
+            return "pressed the space bar in Live to start playback"
+        port = remote_port(settings)
+        midi.send(port, midi.note_on(settings.play_note))
+        midi.send(port, midi.note_off(settings.play_note))
+        return f"sent the play note {settings.play_note} to {port}"
+
+    def stop_playback(self, settings: TestSettings) -> None:
+        """Stop Live's transport: the mapped stop note when one is set, else the space bar."""
+        if settings.stop_note is None:
+            press_space()
+            return
+        port = remote_port(settings)
+        midi.send(port, midi.note_on(settings.stop_note))
+        midi.send(port, midi.note_off(settings.stop_note))
+
+    def log_errors_since(self, watch: dict[Path, int], plugin_name: str) -> list[str]:
+        """The lines Live logged since watch_load that report an error and name the plugin."""
+        return log_errors(live_log_since(watch), plugin_name)
 
     def watch_load(self) -> dict[Path, int]:
         """Note where Live's logs end, before Live is opened."""

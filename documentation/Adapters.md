@@ -32,9 +32,19 @@ For a DAW that is an ordinary macOS application, `MacDaw` also takes the attribu
 | `open(session)` | Starts the DAW on `session`, or on a new empty session when it is None. |
 | `confirm_load(watch, plugin_name, codes, timeout)` | Waits up to `timeout` seconds for the DAW to say whether it loaded the plugin. Returns a `LoadVerdict(loaded, text)`, or None when it said neither. A failed verdict makes the run exit with status 1. |
 
+`run-plugin test` uses five more. The base class gives each a default, so an adapter that leaves them alone still runs; only a test in its DAW stops:
+
+| Method | Does |
+|---|---|
+| `start_playback(settings)` | Starts the DAW's transport, using the project's `[test]` settings (`config.TestSettings`). Returns a line saying how. The default raises `LoaderError`. |
+| `stop_playback(settings)` | Stops it. The default raises `LoaderError`. |
+| `log_errors_since(watch, plugin_name)` | The lines the DAW logged since `watch_load` that report an error naming the plugin. The default returns none. |
+| `crash_reports_since(since)` | The names of the DAW's crash reports written since a time. `MacDaw` implements it. |
+| `plugin_window(plugin_name)` | The window number of the plugin's editor window, or None. `MacDaw` implements it. |
+
 ## The macOS base class
 
-Most DAWs are ordinary macOS applications, and `juceloader.daws.macapp.MacDaw` implements `find_app`, `is_running`, `quit` and `open` for them. A subclass sets `bundle_id`, `app_glob` (the pattern of its app folders), `app_env` (the environment variable that names a particular copy) and, if its Don't Save button has another shortcut than Command-D, `dont_save_key` and `dont_save_command`. `MacDaw` leaves sessions unread and unedited, so a run opens the session and says the plugin is to be added by hand; `daws/logic.py` and `daws/reaper.py` are complete adapters of that kind. `Ableton` adds session reading, editing and log checking.
+Most DAWs are ordinary macOS applications, and `juceloader.daws.macapp.MacDaw` implements `find_app`, `is_running`, `quit` and `open` for them. A subclass sets `bundle_id`, `process_name` (the name its process runs under, which its windows and crash reports carry, such as `Live`), `app_glob` (the pattern of its app folders), `app_env` (the environment variable that names a particular copy) and, if its Don't Save button has another shortcut than Command-D, `dont_save_key` and `dont_save_command`. `MacDaw` leaves sessions unread and unedited, so a run opens the session and says the plugin is to be added by hand; `daws/logic.py` and `daws/reaper.py` are complete adapters of that kind. `MacDaw` also finds the DAW's crash reports and its plugin windows by `process_name`. `Ableton` adds session reading, editing and log checking, and starting and stopping Live's transport for a test.
 
 ## Registering it
 

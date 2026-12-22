@@ -37,6 +37,14 @@ def backup_session(root: Path, session: Path) -> Path:
     return copy_path
 
 
+def test_folder(root: Path) -> Path:
+    """Make and return a fresh folder for one test run's report and screenshot, named for the project and the time."""
+    stamp = datetime.datetime.now().strftime("%Y%m%d-%H%M%S")
+    folder = _state_dir() / "tests" / root.name / stamp
+    folder.mkdir(parents=True, exist_ok=True)
+    return folder
+
+
 def most_used_daw(root: Path) -> Optional[str]:
     """Return the DAW used most frequently for the project, breaking ties by recency."""
     tsv_path = _state_dir() / "launches.tsv"

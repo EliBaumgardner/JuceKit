@@ -116,5 +116,63 @@ class Commands(unittest.TestCase):
             args.parse(["quit", "live", "ableton"])
 
 
+class TestWords(unittest.TestCase):
+
+    def test_test_alone_is_a_test_with_everything_left_to_deduce(self):
+        request = args.parse(["test"])
+        self.assertEqual(request.command, "test")
+        self.assertIsNone(request.scenario)
+        self.assertIsNone(request.seconds)
+        self.assertIsNone(request.save_state)
+        self.assertTrue(request.build)
+
+    def test_test_takes_the_run_words_in_any_order(self):
+        request = args.parse(["test", "Live", "sequenceTree", "vst3", "release", "--no-build"])
+        self.assertEqual(request.command, "test")
+        self.assertEqual(request.daw, "ableton")
+        self.assertEqual(request.project, "sequenceTree")
+        self.assertEqual(request.format, "vst3")
+        self.assertEqual(request.build_config, "release")
+        self.assertFalse(request.build)
+
+    def test_a_json_word_is_the_scenario(self):
+        self.assertEqual(args.parse(["test", "cases/Two.JSON", "kitcat"]).scenario, "cases/Two.JSON")
+        self.assertEqual(args.parse(["test", "kitcat", "cases/Two.JSON"]).project, "kitcat")
+
+    def test_seconds_and_save_state_take_a_value(self):
+        request = args.parse(["test", "--seconds", "2.5", "--save-state", "out.state"])
+        self.assertEqual(request.seconds, 2.5)
+        self.assertEqual(request.save_state, "out.state")
+
+    def test_bad_test_words_are_usage_errors(self):
+        for words in (["test", "a.json", "b.json"], ["test", "--seconds"], ["test", "--seconds", "0"],
+                      ["test", "--seconds", "two"], ["test", "--save-state"], ["test", "--loud"]):
+            with self.subTest(words=words):
+                with self.assertRaises(UsageError):
+                    args.parse(words)
+
+    def test_a_plain_run_still_has_no_scenario(self):
+        self.assertIsNone(args.parse(["kitcat"]).scenario)
+
+
+class InitTestFlags(unittest.TestCase):
+
+    def test_init_takes_the_test_settings(self):
+        request = args.parse(["init", "--play-note", "36", "--stop-note", "37", "--remote-port", "IAC Driver Bus 1",
+                              "--probe-port", "IAC Driver Bus 2", "--output-port", "Kit-Cat"])
+        self.assertEqual(request.command, "init")
+        self.assertEqual(request.play_note, 36)
+        self.assertEqual(request.stop_note, 37)
+        self.assertEqual(request.remote_port, "IAC Driver Bus 1")
+        self.assertEqual(request.probe_port, "IAC Driver Bus 2")
+        self.assertEqual(request.output_port, "Kit-Cat")
+
+    def test_init_refuses_a_note_outside_midi(self):
+        for words in (["init", "--play-note", "128"], ["init", "--stop-note", "-1"], ["init", "--play-note", "C3"], ["init", "--probe-port"]):
+            with self.subTest(words=words):
+                with self.assertRaises(UsageError):
+                    args.parse(words)
+
+
 if __name__ == "__main__":
     unittest.main()

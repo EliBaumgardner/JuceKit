@@ -12,6 +12,7 @@ class Reaper(MacDaw):
     session_extensions = (".rpp",)
     formats = ("vst3", "au")
     bundle_id = "com.cockos.reaper"
+    process_name = "REAPER"
     app_glob = "REAPER*.app"
     app_env = "JUCELOADER_REAPER_APP"
     dont_save_key = "n"

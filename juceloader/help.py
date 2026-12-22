@@ -10,7 +10,8 @@ usage
   run-plugin [project] [daw] [format] [debug|release] [--no-build]
   run-plugin standalone [project]
   run-plugin show [same words as a run]
-  run-plugin init [--set FILE] [--daw NAME] [--format FORMAT] [--build-dir DIR]
+  run-plugin test [same words as a run] [SCENARIO.json] [--seconds N] [--save-state FILE]
+  run-plugin init [--set FILE] [--daw NAME] [--format FORMAT] [--build-dir DIR] [test settings]
   run-plugin set FILE|none [project]
   run-plugin quit [daw | standalone [project]]
   run-plugin help [topic]
@@ -22,6 +23,7 @@ worked out from the project, so inside a project folder plain `run-plugin` is us
   run-plugin au                      the same, as an Audio Unit
   run-plugin standalone              build and open the standalone app
   run-plugin ableton kitcat vst3     a named project, from any folder
+  run-plugin tool                    build and open the project's own application
 
 topics
   run         what a run does, step by step
@@ -29,7 +31,9 @@ topics
   init        setting a project up
   set         choosing the dev set
   show        seeing a plan without running it
+  test        playing the plugin in the DAW and checking what it did
   quit        closing a DAW or the standalone app
+  tool        building and opening an application that is not a plugin
   standalone  the standalone app
   daws        the DAWs run-plugin can drive
   files       where settings and records are kept
@@ -87,6 +91,9 @@ the project's settings from `run-plugin init`; after those, what is found on dis
 
 INIT = """\
 run-plugin init [--set FILE] [--daw NAME] [--format FORMAT] [--build-dir DIR]
+                [--play-note N] [--stop-note N] [--remote-port NAME]
+                [--output-port NAME] [--probe-port NAME]
+                [--app TARGET] [--app-args STRING] [--app-project PROJECT]
 
 Run inside a project. It records the project so other folders can name it, stores the
 plugin target when the build folder holds exactly one, prints the plan a plain run would
@@ -96,6 +103,20 @@ follow.
   --daw NAME        always use this DAW for this project
   --format FORMAT   the format a plain run uses, when VST3 is not wanted
   --build-dir DIR   a build folder with another name, relative to the project
+  --app TARGET      the CMake target `run-plugin tool` builds and opens; stored on its own
+                    when the build folder holds exactly one application
+  --app-args STRING the arguments `run-plugin tool` opens it with, e.g. "--open /path/x.json"
+  --app-project P   this project has no application of its own: `run-plugin tool` builds
+                    and opens the one project P (already set up with init) has
+
+The rest are for `run-plugin test` (see `run-plugin help test`):
+
+  --play-note N       the MIDI note Live's Play button is mapped to (0-127)
+  --stop-note N       the MIDI note Live's Stop button is mapped to
+  --remote-port NAME  the MIDI port those notes are sent to, e.g. "IAC Driver Bus 1"
+  --output-port NAME  the MIDI source the plugin's own notes come out of; the plugin's
+                      name by default
+  --probe-port NAME   a MIDI source a probe track in the dev set sends its MIDI to
 
 Running init again keeps earlier settings and changes only the options given. Nothing
 is written inside the project; see `run-plugin help files`.
@@ -144,6 +165,31 @@ DAW (ten seconds for the standalone app). It exits with status 1 if the app is s
 afterwards.
 """
 
+TOOL = """\
+run-plugin tool [project] [debug|release] [--no-build] [-- ARGS...]
+
+Builds the project's own application, quits a copy of it that is already running, and
+opens the new build, the way `run-plugin standalone` does for a plugin's standalone app.
+It is for any CMake application of a project that is not a plugin: a design tool, a test
+host, a utility.
+
+The application is the target the project's settings name (`run-plugin init --app TARGET`);
+otherwise the only application bundle in the build folder, which init stores by itself.
+It is opened with the arguments the settings hold (`run-plugin init --app-args "..."`), or
+with the words after `--`, which replace them for that run. The app is opened through
+macOS, so give file paths in full.
+
+  run-plugin init                            once, inside the project
+  run-plugin tool                            from then on, anywhere in the project
+  run-plugin tool kitcat                     a named project, from any folder
+  run-plugin tool -- --open /path/b.json     other arguments for one run
+
+In a project with no plugin, plain `run-plugin` does the same as `run-plugin tool`.
+
+A library or design repository with no application of its own can use another project's:
+  run-plugin init --app-project sequencetree
+"""
+
 STANDALONE = """\
 run-plugin standalone [project] [debug|release] [--no-build]
 
@@ -151,6 +197,44 @@ Builds the project's standalone app, quits a copy of it that is already running 
 quit as `run-plugin quit standalone`), and opens the new one from the build folder. If the
 old copy does not close, the new build is not opened. No DAW is involved and nothing is
 recorded.
+"""
+
+TEST = """\
+run-plugin test [same words as a run] [SCENARIO.json] [--seconds N] [--save-state FILE]
+
+Does everything a run does, then plays the plugin in the DAW and checks what it did.
+Ableton Live only. In order:
+  1. Builds, quits and reopens the DAW on the dev set, as a run does. A failed load stops
+     the test.
+  2. Waits up to 20 seconds for the plugin's test port: a debug build that implements one
+     writes a file naming it into the state folder's ports/ (see the README). Without one
+     the test goes on, but status and state are not checked.
+  3. Loads the scenario's saved state into the plugin through the port, when it names one.
+  4. Records MIDI from the plugin's output port and the probe port, starts Live's
+     transport, asks the plugin for its status one second in, plays for the scenario's
+     length (4 seconds unless --seconds, the scenario or the settings say otherwise), and
+     stops the transport. Live is started with the mapped play note when one is set, and
+     otherwise by bringing Live to the front and pressing the space bar.
+  5. Takes a screenshot of the plugin's editor window, if one is open, and with
+     --save-state FILE writes the plugin's state to FILE for a later scenario to load.
+  6. Fails when Live is no longer running, wrote a crash report, logged an error naming
+     the plugin, or when what was recorded does not match the scenario.
+
+It prints the notes played, the plugin's status and each failure, writes report.json and
+plugin.png to the state folder's tests/<project>/<time>/, and exits with status 1 when
+anything failed.
+
+A scenario is a JSON file; every key is optional:
+  {"seconds": 2.5, "state": "graph.state", "screenshot": true,
+   "expect": {"notes": [60, 62], "routed_notes": [60], "status": {"playing": true}}}
+  notes          the first notes the plugin must play, in order
+  routed_notes   the first notes the probe port must receive
+  status         values the plugin's status must have
+A relative state path is taken from the scenario's folder.
+
+Needs once: the Xcode command line tools (swiftc builds a small MIDI and window helper on
+first use), and your terminal allowed under Accessibility (the space bar) and Screen
+Recording (the screenshot). For the mapped play note and the probe, see the README.
 """
 
 DAWS = """\
@@ -186,11 +270,17 @@ Where run-plugin keeps things. Nothing is written inside a project.
              every DAW run, from which the usual DAW is worked out
   backups    ~/.local/state/juceloader/backups/: the copy of a dev set kept before a
              run changes it
+  ports      ~/.local/state/juceloader/ports/: one file per running plugin instance whose
+             test port is open
+  tests      ~/.local/state/juceloader/tests/<project>/<time>/: each test's report.json
+             and plugin.png
+  bin        ~/.local/state/juceloader/bin/: the compiled MIDI and window helper
 
 JUCELOADER_CONFIG_HOME and JUCELOADER_STATE_HOME move the first two (XDG_CONFIG_HOME
 and XDG_STATE_HOME are honoured too). JUCELOADER_ABLETON_APP, JUCELOADER_LOGIC_APP and
 JUCELOADER_REAPER_APP name the copy of each DAW to use, and JUCELOADER_ABLETON_PREFERENCES
-the folder holding Live's per-version Log.txt files.
+the folder holding Live's per-version Log.txt files, and JUCELOADER_CRASH_REPORTS the
+folder macOS writes crash reports to.
 """
 
 PAGES = {
@@ -199,7 +289,9 @@ PAGES = {
     "init": INIT,
     "set": SET,
     "show": SHOW,
+    "test": TEST,
     "quit": QUIT,
+    "tool": TOOL,
     "standalone": STANDALONE,
     "daws": DAWS,
     "files": FILES,

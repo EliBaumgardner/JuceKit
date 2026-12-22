@@ -87,6 +87,14 @@ def find_build_dir(
 
 
 @dataclass
+class App:
+    """A built application bundle that is not a plugin's standalone copy, and the CMake target that makes it."""
+
+    target: str
+    path: Path
+
+
+@dataclass
 class Plugin:
     """JUCE plugin target and its built artefacts."""
 
@@ -193,6 +201,26 @@ def find_plugins(build_dir: Path) -> list[Plugin]:
             )
 
     return plugins
+
+
+def find_apps(build_dir: Path) -> list[App]:
+    """Find the built applications in a build folder: bundles beside the cache, and bundles directly under a target's artefact configuration folder."""
+    apps = []
+    if not build_dir.is_dir():
+        return apps
+    for entry in build_dir.iterdir():
+        if entry.is_dir() and entry.suffix == ".app":
+            apps.append(App(target=entry.stem, path=entry))
+        elif entry.is_dir() and entry.name.endswith("_artefacts"):
+            target = entry.name[:-len("_artefacts")]
+            for config_dir in entry.iterdir():
+                if not config_dir.is_dir():
+                    continue
+                for item in config_dir.iterdir():
+                    if item.is_dir() and item.suffix == ".app":
+                        apps.append(App(target=target, path=item))
+    apps.sort(key=lambda app: app.target)
+    return apps
 
 
 def _codes_in(text: str) -> Optional[PluginCodes]:

@@ -1,6 +1,7 @@
 """Execution plan resolution combining request, config and project on disk."""
 
-from dataclasses import dataclass
+import shlex
+from dataclasses import dataclass, replace
 from pathlib import Path
 from typing import Optional
 
@@ -24,10 +25,20 @@ class Plan:
     reasons: dict[str, str]
 
 
-def resolve(request: Request, cwd: Path) -> Plan:
-    """Resolve a command-line request into an execution plan."""
-    reasons: dict[str, str] = {}
+@dataclass
+class ToolPlan:
+    """What a tool run builds and opens: an application target, the bundle it makes and the arguments it is opened with."""
 
+    root: Path
+    target: str
+    build_dir: Path
+    app_path: Optional[Path]
+    args: list[str]
+    reasons: dict[str, str]
+
+
+def _find_project(request: Request, cwd: Path, reasons: dict[str, str]) -> tuple[Path, Optional[config.ProjectConfig]]:
+    """Find the project root and its stored settings, recording why."""
     if request.project is not None:
         cfg = config.find_by_name(request.project)
         if cfg is None:
@@ -50,6 +61,11 @@ def resolve(request: Request, cwd: Path) -> Plan:
         reasons["project"] = "current folder"
         cfg = config.load(root)
 
+    return root, cfg
+
+
+def _find_build_dir(request: Request, root: Path, cfg: Optional[config.ProjectConfig], reasons: dict[str, str]) -> Path:
+    """Find the project's build folder, recording why."""
     override_dir = cfg.build_dir if cfg and cfg.build_dir is not None and request.build_config is None else None
     build_dir = project.find_build_dir(root, request.build_config, override=override_dir)
     if build_dir is None:
@@ -62,6 +78,20 @@ def resolve(request: Request, cwd: Path) -> Plan:
         reasons["build_dir"] = "set in config"
     else:
         reasons["build_dir"] = "first build folder found"
+
+    return build_dir
+
+
+def _locate(request: Request, cwd: Path, reasons: dict[str, str]) -> tuple[Path, Optional[config.ProjectConfig], Path]:
+    """Find the project root, its stored settings and its build folder, recording why each was chosen."""
+    root, cfg = _find_project(request, cwd, reasons)
+    return root, cfg, _find_build_dir(request, root, cfg, reasons)
+
+
+def resolve(request: Request, cwd: Path) -> Plan:
+    """Resolve a command-line request into an execution plan."""
+    reasons: dict[str, str] = {}
+    root, cfg, build_dir = _locate(request, cwd, reasons)
 
     plugins = project.find_plugins(build_dir)
     if not plugins:
@@ -144,3 +174,58 @@ def resolve(request: Request, cwd: Path) -> Plan:
         session=session,
         reasons=reasons,
     )
+
+
+def runs_as_tool(request: Request, cwd: Path) -> bool:
+    """Whether a plain run of this project opens its application: it points at another project's, or its build folder holds no plugin but an application."""
+    root, cfg = _find_project(request, cwd, {})
+    if cfg and cfg.app_project:
+        return True
+    override_dir = cfg.build_dir if cfg and cfg.build_dir is not None and request.build_config is None else None
+    build_dir = project.find_build_dir(root, request.build_config, override=override_dir)
+    if build_dir is None or project.find_plugins(build_dir):
+        return False
+    return bool((cfg and cfg.app_target) or project.find_apps(build_dir))
+
+
+def _choose_app_target(cfg: Optional[config.ProjectConfig], apps: list[project.App], build_dir: Path, reasons: dict[str, str]) -> str:
+    """Pick the application target: the one the project's settings name, else the only application the build folder holds."""
+    if cfg and cfg.app_target:
+        reasons["app"] = f"target '{cfg.app_target}' set in config"
+        return cfg.app_target
+    if len(apps) == 1:
+        reasons["app"] = f"only application in {build_dir.name}"
+        return apps[0].target
+    if not apps:
+        raise LoaderError(
+            f"no built application in {build_dir.name}; name its CMake target with 'run-plugin init --app TARGET', or, when another project builds it, 'run-plugin init --app-project NAME'"
+        )
+    names = ", ".join(sorted(app.target for app in apps))
+    raise LoaderError(f"multiple applications in {build_dir.name} ({names}); choose one with 'run-plugin init --app TARGET'")
+
+
+def resolve_tool(request: Request, cwd: Path) -> ToolPlan:
+    """Resolve a tool request into the application to build and open and the arguments to open it with."""
+    reasons: dict[str, str] = {}
+    root, cfg = _find_project(request, cwd, reasons)
+    if cfg and cfg.app_project:
+        host = replace(request, project=cfg.app_project)
+        result = resolve_tool(host, cwd)
+        result.reasons["project"] = f"{result.reasons['project']}; {root.name} points at it"
+        return result
+    build_dir = _find_build_dir(request, root, cfg, reasons)
+    apps = project.find_apps(build_dir)
+    target = _choose_app_target(cfg, apps, build_dir, reasons)
+    app_path = next((app.path for app in apps if app.target == target), None)
+
+    if request.tool_args is not None:
+        app_args = request.tool_args
+        reasons["args"] = "given after --"
+    elif cfg and cfg.app_args:
+        app_args = shlex.split(cfg.app_args)
+        reasons["args"] = "set in config"
+    else:
+        app_args = []
+        reasons["args"] = "none"
+
+    return ToolPlan(root=root, target=target, build_dir=build_dir, app_path=app_path, args=app_args, reasons=reasons)

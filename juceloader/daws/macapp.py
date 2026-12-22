@@ -1,15 +1,18 @@
 """A DAW that is an ordinary macOS application: found by bundle id, quit with its save dialog answered, opened with a session file."""
 
+import json
 import os
 import plistlib
 import subprocess
 from pathlib import Path
 from typing import Optional
 
-from juceloader import appctl
+from juceloader import appctl, native
 from juceloader.daws.base import Daw, SessionHolding
 from juceloader.errors import LoaderError
 from juceloader.project import PluginCodes
+
+CRASH_REPORTS_ENV = "JUCELOADER_CRASH_REPORTS"
 
 
 def parse_version(version: str) -> tuple[int, ...]:
@@ -25,12 +28,14 @@ def parse_version(version: str) -> tuple[int, ...]:
 class MacDaw(Daw):
     """Finding, quitting and opening a DAW through its bundle id, which every edition and version of it shares.
 
-    A subclass names the bundle id, the pattern its app folders follow, the environment variable that can name a
-    particular copy, and the keystroke of its Don't Save button. Reading and editing session files is left to it;
+    A subclass names the bundle id, the name its process runs under (which its windows and crash reports carry),
+    the pattern its app folders follow, the environment variable that can name a particular copy, and the
+    keystroke of its Don't Save button. Reading and editing session files is left to it;
     by default a session is opened as it is and the plugin is added by hand.
     """
 
     bundle_id: str = ""
+    process_name: str = ""
     app_glob: str = ""
     app_env: str = ""
     dont_save_key: str = "d"
@@ -100,6 +105,19 @@ class MacDaw(Daw):
         if session is not None:
             command.append(str(session))
         subprocess.run(command, check=True)
+
+    def crash_reports_since(self, since: float) -> list[str]:
+        """The names of macOS crash reports for the DAW's process written at or after `since`."""
+        folder = Path(os.environ.get(CRASH_REPORTS_ENV) or Path.home() / "Library" / "Logs" / "DiagnosticReports")
+        if not folder.is_dir():
+            return []
+        reports = [path for path in folder.glob(f"{self.process_name}-*") if path.suffix in (".ips", ".crash")]
+        return sorted(path.name for path in reports if path.stat().st_mtime >= since)
+
+    def plugin_window(self, plugin_name: str) -> Optional[int]:
+        """The window number of the first window of the DAW's process whose title starts with the plugin's name and a slash."""
+        found = json.loads(native.run_helper(["windows", self.process_name, f"{plugin_name}/"]))
+        return found[0]["id"] if found else None
 
     def plugin_formats_in_session(self, session: Path, plugin_name: str, codes: Optional[PluginCodes]) -> SessionHolding:
         """A DAW whose sessions are not read holds nothing a run can see."""

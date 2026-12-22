@@ -2,12 +2,26 @@
 
 import configparser
 import hashlib
+import math
 import os
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Optional
 
 from juceloader import project
+from juceloader.errors import LoaderError
+
+
+@dataclass
+class TestSettings:
+    """Test configuration settings stored under [test]."""
+
+    play_note: Optional[int] = None
+    stop_note: Optional[int] = None
+    remote_port: Optional[str] = None
+    output_port: Optional[str] = None
+    probe_port: Optional[str] = None
+    seconds: Optional[float] = None
 
 
 @dataclass
@@ -21,6 +35,10 @@ class ProjectConfig:
     format: Optional[str] = None
     daw: Optional[str] = None
     dev_set: Optional[Path] = None
+    app_target: Optional[str] = None
+    app_args: Optional[str] = None
+    app_project: Optional[str] = None
+    test: TestSettings = field(default_factory=TestSettings)
 
 
 def _projects_dir() -> Path:
@@ -32,6 +50,63 @@ def _projects_dir() -> Path:
     else:
         base = Path.home() / ".config" / "juceloader"
     return base / "projects"
+
+
+def _read_test_settings(parser: configparser.ConfigParser, path: Path) -> TestSettings:
+    """Parse the optional [test] section from a project configuration file."""
+    if not parser.has_section("test"):
+        return TestSettings()
+
+    notes: dict[str, Optional[int]] = {}
+    for key in ("play_note", "stop_note"):
+        raw = parser.get("test", key, fallback=None)
+        if raw is None:
+            notes[key] = None
+            continue
+        try:
+            note = int(raw)
+        except ValueError:
+            raise LoaderError(f"{key} in {path} must be a MIDI note 0-127, not '{raw}'")
+        if not 0 <= note <= 127:
+            raise LoaderError(f"{key} in {path} must be a MIDI note 0-127, not '{raw}'")
+        notes[key] = note
+
+    raw_seconds = parser.get("test", "seconds", fallback=None)
+    seconds: Optional[float] = None
+    if raw_seconds is not None:
+        try:
+            seconds = float(raw_seconds)
+        except ValueError:
+            raise LoaderError(f"seconds in {path} must be a positive number, not '{raw_seconds}'")
+        if not math.isfinite(seconds) or seconds <= 0:
+            raise LoaderError(f"seconds in {path} must be a positive number, not '{raw_seconds}'")
+
+    return TestSettings(
+        play_note=notes["play_note"],
+        stop_note=notes["stop_note"],
+        remote_port=parser.get("test", "remote_port", fallback=None),
+        output_port=parser.get("test", "output_port", fallback=None),
+        probe_port=parser.get("test", "probe_port", fallback=None),
+        seconds=seconds,
+    )
+
+
+def _write_test_settings(parser: configparser.ConfigParser, settings: TestSettings) -> None:
+    """Write non-None test settings to the [test] section if any are set."""
+    entries = (
+        ("play_note", settings.play_note),
+        ("stop_note", settings.stop_note),
+        ("remote_port", settings.remote_port),
+        ("output_port", settings.output_port),
+        ("probe_port", settings.probe_port),
+        ("seconds", settings.seconds),
+    )
+    present = [(key, str(val)) for key, val in entries if val is not None]
+    if not present:
+        return
+    parser.add_section("test")
+    for key, val in present:
+        parser.set("test", key, val)
 
 
 def _read_config(path: Path) -> Optional[ProjectConfig]:
@@ -48,6 +123,10 @@ def _read_config(path: Path) -> Optional[ProjectConfig]:
         fmt = parser.get("project", "format", fallback=None)
         daw = parser.get("project", "daw", fallback=None)
         dev_set = Path(parser.get("project", "dev_set")).resolve() if parser.has_option("project", "dev_set") else None
+        app_target = parser.get("project", "app_target", fallback=None)
+        app_args = parser.get("project", "app_args", fallback=None)
+        app_project = parser.get("project", "app_project", fallback=None)
+        test_settings = _read_test_settings(parser, path)
         return ProjectConfig(
             root=root_path,
             plugin_target=plugin_target,
@@ -56,7 +135,13 @@ def _read_config(path: Path) -> Optional[ProjectConfig]:
             format=fmt,
             daw=daw,
             dev_set=dev_set,
+            app_target=app_target,
+            app_args=app_args,
+            app_project=app_project,
+            test=test_settings,
         )
+    except LoaderError:
+        raise
     except Exception:
         return None
 
@@ -102,6 +187,13 @@ def save(cfg: ProjectConfig) -> None:
         parser.set("project", "daw", cfg.daw)
     if cfg.dev_set is not None:
         parser.set("project", "dev_set", str(cfg.dev_set.resolve()))
+    if cfg.app_target is not None:
+        parser.set("project", "app_target", cfg.app_target)
+    if cfg.app_args is not None:
+        parser.set("project", "app_args", cfg.app_args.replace("%", "%%"))
+    if cfg.app_project is not None:
+        parser.set("project", "app_project", cfg.app_project)
+    _write_test_settings(parser, cfg.test)
 
     with open(target_file, "w", encoding="utf-8") as handle:
         parser.write(handle)

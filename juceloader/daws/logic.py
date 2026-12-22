@@ -12,5 +12,6 @@ class Logic(MacDaw):
     session_extensions = (".logicx",)
     formats = ("au",)
     bundle_id = "com.apple.logic10"
+    process_name = "Logic Pro"
     app_glob = "Logic Pro*.app"
     app_env = "JUCELOADER_LOGIC_APP"

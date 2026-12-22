@@ -4,6 +4,8 @@ from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Optional
 
+from juceloader.config import TestSettings
+from juceloader.errors import LoaderError
 from juceloader.project import PluginCodes
 
 
@@ -65,4 +67,24 @@ class Daw:
 
     def confirm_load(self, watch: object, plugin_name: str, codes: Optional[PluginCodes], timeout: float) -> Optional[LoadVerdict]:
         """Wait up to timeout seconds for the DAW to report loading the plugin; None when it reported nothing either way."""
+        raise NotImplementedError
+
+    def start_playback(self, settings: TestSettings) -> str:
+        """Start the DAW's transport for a test; returns a line saying how it was started."""
+        raise LoaderError(f"run-plugin test cannot start {self.title}'s transport yet")
+
+    def stop_playback(self, settings: TestSettings) -> None:
+        """Stop the DAW's transport after a test."""
+        raise LoaderError(f"run-plugin test cannot stop {self.title}'s transport yet")
+
+    def log_errors_since(self, watch: object, plugin_name: str) -> list[str]:
+        """The error lines naming the plugin that the DAW logged since watch_load; none for a DAW whose log is not read."""
+        return []
+
+    def crash_reports_since(self, since: float) -> list[str]:
+        """The names of the DAW's crash reports written since the given time."""
+        raise NotImplementedError
+
+    def plugin_window(self, plugin_name: str) -> Optional[int]:
+        """The window number of the plugin's editor window in the DAW, or None when none is open."""
         raise NotImplementedError
