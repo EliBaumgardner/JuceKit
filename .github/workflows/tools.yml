@@ -24,10 +24,11 @@ jobs:
     steps:
       - uses: actions/checkout@v4
 
-      - name: Test the layer and header-overview checks
+      - name: Test the layer, header-overview and JUCE-condition checks
         run: |
           python3 -B Tools/Tests/TestLayers.py
           python3 -B Tools/Tests/TestHeaderOverviews.py
+          python3 -B Tools/Tests/TestConditions.py
 
   project:
     name: project (${{ matrix.system }}, CMake ${{ matrix.cmake }})

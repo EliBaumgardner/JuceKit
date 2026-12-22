@@ -1,10 +1,10 @@
-# The layer and header-overview checks registered with a project's ctest. Needs nothing else of
+# The layer, header-overview and JUCE-condition checks registered with a project's ctest. Needs nothing else of
 # JuceKit's tooling, so a project may include this file alone.
 #
 #   jucekit_checks([LAYERS <file>] [ROOT <dir>] [HEADERS <dir>...])
 #       Registers with ctest the layer check when JuceKit.json in ROOT (the top-level source folder
 #       when left out) has a "layers" section, or when LAYERS names another file of layer rules, and
-#       the header-overview check when HEADERS names folders. Editing JuceKit.json makes the next
+#       the header-overview and JUCE-condition checks when HEADERS names folders. Editing JuceKit.json makes the next
 #       build run CMake again. The checks' own tests are JuceKit's, in Tools/Tests, and are not
 #       registered here.
 
@@ -33,5 +33,6 @@ function(jucekit_checks)
     endif()
     if(checks_HEADERS)
         add_test(NAME HeaderOverviews COMMAND "${Python3_EXECUTABLE}" "${tools}/CheckHeaderOverviews.py" ${checks_HEADERS})
+        add_test(NAME JuceConditions COMMAND "${Python3_EXECUTABLE}" "${tools}/CheckConditions.py" ${checks_HEADERS})
     endif()
 endfunction()

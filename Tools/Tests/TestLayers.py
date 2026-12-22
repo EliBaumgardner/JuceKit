@@ -207,6 +207,25 @@ class LayerTests(unittest.TestCase):
         ])
         self.assertIn("Second/B.cpp:3 -> <Gui/Window.h> through Libraries/Interface.h", self.command().stdout)
 
+    def test_implementation_units_repeat_no_import_of_their_module(self):
+        self.write("First/First.cppm", 'export module App.First;\nexport import :A;\n')
+        self.write("First/A.cppm", 'export module App.First:A;\nimport "First/Macros.h";\nimport App.Second;\nimport std;\n')
+        self.write("First/Detail.cppm", 'module App.First:Detail;\nimport App.Third;\n')
+        self.write("First/Macros.h")
+        self.write("Second/Second.cppm", 'export module App.Second;\n')
+        self.write("Third/Third.cppm", 'export module App.Third;\n')
+        self.write("First/A.cpp", 'module App.First;\nimport "First/Macros.h";\nimport App.Third;\nimport :Detail;\n')
+        self.write("First/Main.cpp", 'import App.Second;\nimport std;\n')
+        self.command("--check")
+
+        self.write("First/A.cpp", 'module App.First;\nimport App.Second;\nimport App.Third;\nimport std;\n')
+        result = json.loads(self.command("--check", "--json", expected=1).stdout)
+        self.assertEqual(result["repeated_imports"], [
+            {"source": "First/A.cpp", "line": 2, "target": "App.Second"},
+            {"source": "First/A.cpp", "line": 4, "target": "std"},
+        ])
+        self.assertIn("First/A.cpp:4 -> std", self.command().stdout)
+
     def test_without_ranks_only_cycles_fail(self):
         self.layers.write_text(json.dumps({"roots": ["Source"]}), encoding="utf-8")
         self.write("Unlisted/A.h", '#include "Other/B.h"\n')

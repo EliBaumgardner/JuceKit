@@ -14,6 +14,10 @@ list ranks, an order in which a directory uses only directories on later rows; r
 check the cycles alone. Their external rules deny a top-level directory some library headers;
 a file that includes or imports a project header is held to the library headers that header reaches,
 so a header unit cannot carry a denied library into a directory.
+
+An implementation unit (module App.Core;) receives its module's interface, and with it every module
+the interface units import, so importing one of those again in the .cpp is reported. Header units are
+not: only a file's own import of a header brings in the header's macros.
 """
 
 import argparse
@@ -439,6 +443,28 @@ def test_only_uses(test_only, lines, units, partitions):
     return violations
 
 
+def supplied_modules(lines, units):
+    supplied = defaultdict(set)
+    for source, (exported, module, _) in units.items():
+        if exported:
+            supplied[module].update(name for _, _, name, _ in import_directives(lines[source]) if name is not None)
+    return supplied
+
+
+def repeated_imports(lines, units):
+    supplied = supplied_modules(lines, units)
+    repeated = []
+    for source, (exported, module, partition) in sorted(units.items()):
+        if exported or partition is not None:
+            continue
+        repeated.extend(
+            {"source": source, "line": line, "target": name}
+            for line, _, name, _ in import_directives(lines[source])
+            if name in supplied[module]
+        )
+    return repeated
+
+
 def scan(roots, ranks=None, rules=None, test_only=None):
     files = discover_files(roots)
     file_count, directories, includes, external, unresolved, lines, units, partitions = scan_includes(files, ranks)
@@ -456,6 +482,7 @@ def scan(roots, ranks=None, rules=None, test_only=None):
         "unresolved_includes": unresolved,
         "external_violations": external_violations(external, includes, rules or {}),
         "test_only_uses": test_only_uses(test_only or {}, lines, units, partitions),
+        "repeated_imports": repeated_imports(lines, units),
     }
 
 
@@ -498,6 +525,11 @@ def print_report(report):
     for site in uses:
         print(f"  {site['source']}:{site['line']} -> {site['target']}")
 
+    repeated = report["repeated_imports"]
+    print(f"Imports a .cpp already receives from its module: {len(repeated)}")
+    for site in repeated:
+        print(f"  {site['source']}:{site['line']} -> {site['target']}")
+
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
@@ -522,7 +554,7 @@ def main():
 
     if options.check and any(report[key] for key in (
         "cyclic_groups", "rank_violations", "undeclared_directories", "unresolved_includes",
-        "external_violations", "test_only_uses",
+        "external_violations", "test_only_uses", "repeated_imports",
     )):
         return 1
     return 0

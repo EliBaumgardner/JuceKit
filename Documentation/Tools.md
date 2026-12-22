@@ -130,7 +130,7 @@ JUCE must be compiled once, inside your app or plugin. So module files cannot li
 | `Checks.cmake` | `jucekit_checks()`, the source checks. Usable on its own. |
 | `Toolchain.cmake` | picks the compiler for each system, and finds Ninja when it is not on your `PATH` |
 | `Include/JuceKit/StandardMacros.h` | the standard macros, which `import std;` leaves out |
-| `CheckLayers.py`, `CheckHeaderOverviews.py` | the source checks themselves |
+| `CheckLayers.py`, `CheckHeaderOverviews.py`, `CheckConditions.py` | the source checks themselves |
 | `Tests/` | the tools' own tests |
 
 The top of each `.cmake` file explains its functions and their arguments.
@@ -180,14 +180,17 @@ Libraries added with `add_subdirectory`, such as JUCE, are not read.
 
 ## Source checks
 
-Two optional checks run as tests through `ctest`. Turn them on in `CMakeLists.txt`:
+Three optional checks run as tests through `ctest`. Turn them on in `CMakeLists.txt`:
 
 ```cmake
 jucekit_checks(HEADERS ${CMAKE_CURRENT_SOURCE_DIR}/Source)
 ```
 
-- **`SourceLayers`** fails when two folders under `Source` use each other, or when a folder uses a library it is not allowed to. It runs when `JuceKit.json` has a `"layers"` section (below). Run it by hand with `python3 External/JuceKit/Tools/CheckLayers.py --check`.
+- **`SourceLayers`** fails when two folders under `Source` use each other, when a folder uses a library it is not allowed to, or when a `.cpp` file imports a module its own module already gives it. It runs when `JuceKit.json` has a `"layers"` section (below). Run it by hand with `python3 External/JuceKit/Tools/CheckLayers.py --check`.
 - **`HeaderOverviews`**, added by `HEADERS`, fails when a header or module file does not start with a comment that describes it.
+- **`JuceConditions`**, also added by `HEADERS`, fails when a file tests a JUCE macro, as in `#if JUCE_WINDOWS`, without importing JUCE above the test. The compiler treats an unknown macro as 0, so it would leave that code out on every system and say nothing. Import the header that holds JUCE, such as `import "Libraries/Juce.h";`. A module import does not carry macros.
+
+A `.cpp` file that starts with `module App.Core;` receives everything the module's `.cppm` files import. It imports only what they do not: a header whose macros it uses, or a partition the module keeps to itself (`import :Detail;`).
 
 To use only the checks, include `Tools/Checks.cmake` on its own; `JuceKit.json` then needs only `"layers"`.
 
@@ -216,7 +219,8 @@ From the JuceKit folder:
 ```sh
 python3 -B Tools/Tests/TestLayers.py
 python3 -B Tools/Tests/TestHeaderOverviews.py
+python3 -B Tools/Tests/TestConditions.py
 cmake -DWORK=build/ToolsTest -P Tools/Tests/TestProject.cmake
 ```
 
-The first two test the source checks. `TestProject.cmake` copies the small project in `Tools/Tests/Project` into `build/ToolsTest`, sets it up with `Init.cmake` the way a user would, builds it and runs its test. GitHub runs all three on macOS, Linux and Windows for every change to the tools.
+The first three test the source checks. `TestProject.cmake` copies the small project in `Tools/Tests/Project` into `build/ToolsTest`, sets it up with `Init.cmake` the way a user would, builds it and runs its test. GitHub runs them on macOS, Linux and Windows for every change to the tools.
