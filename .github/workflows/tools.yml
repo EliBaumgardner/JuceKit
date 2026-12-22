@@ -34,26 +34,22 @@ jobs:
     name: project (${{ matrix.system }}, CMake ${{ matrix.cmake }})
     strategy:
       fail-fast: false
+      # GitHub runs few macOS jobs at once, so one macOS job tests both CMake versions.
       matrix:
-        system: [macos, linux, windows]
-        cmake: ['4.4.5', '4.5.1']
         include:
-          - system: macos
-            runner: macos-15
-          - system: linux
-            runner: ubuntu-26.04
-          - system: windows
-            runner: windows-2025
+          - { system: macos, runner: macos-15, cmake: '4.4.5 4.5.1' }
+          - { system: linux, runner: ubuntu-26.04, cmake: '4.4.5' }
+          - { system: linux, runner: ubuntu-26.04, cmake: '4.5.1' }
+          - { system: windows, runner: windows-2025, cmake: '4.4.5' }
+          - { system: windows, runner: windows-2025, cmake: '4.5.1' }
     runs-on: ${{ matrix.runner }}
     timeout-minutes: 30
     steps:
       - uses: actions/checkout@v4
 
-      - name: Install CMake ${{ matrix.cmake }}
+      - name: Put pipx's programs first on the path
         shell: bash
-        run: |
-          pipx install "cmake==${{ matrix.cmake }}"
-          echo "$(pipx environment --value PIPX_BIN_DIR)" >> "$GITHUB_PATH"
+        run: echo "$(pipx environment --value PIPX_BIN_DIR)" >> "$GITHUB_PATH"
 
       - name: Install Homebrew LLVM and Ninja
         if: matrix.system == 'macos'
@@ -73,5 +69,8 @@ jobs:
       - name: Set up, build and run the test project the way a user would
         shell: bash
         run: |
-          cmake --version
-          cmake -DWORK="$RUNNER_TEMP/jucekit" -P Tools/Tests/TestProject.cmake
+          for version in ${{ matrix.cmake }}; do
+            pipx install --force "cmake==$version"
+            cmake --version | grep -F "$version"
+            cmake -DWORK="$RUNNER_TEMP/jucekit-$version" -P Tools/Tests/TestProject.cmake
+          done
