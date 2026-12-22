@@ -108,6 +108,10 @@ Then run `run-plugin init` once inside your project, and `run-plugin` to build a
 2. [Tools guide][tools] covers setting up a project, `JuceKit.json`, writing module files, using JUCE and KitUI from modules, and the source checks.
 3. [Launcher guide][launcher] covers installing `run-plugin`, its commands, the dev set and testing a plugin in Live.
 
+## License
+
+JuceKit's own source is available under the [MIT license](LICENSE). The parts it carries keep their own licenses: [JUCE](https://juce.com), [libvterm](External/libvterm/LICENSE) and the [Geist fonts](UI/Resources/Fonts/OFL.txt).
+
 [kitui]: Documentation/KitUI.md
 [tools]: Documentation/Tools.md
 [launcher]: Launcher/README.md
