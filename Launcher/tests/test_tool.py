@@ -140,7 +140,7 @@ class PointingAtAnotherProject(ToolTestCase):
         super().setUp()
         self.add_app("SequenceTree_Design")
         config.save(config.ProjectConfig(root=self.root, app_args="--open /x.json"))
-        self.library = make_project(self.home, "ArsNovaDesign", "Library", "Library", [])
+        self.library = make_project(self.home, "JuceKitDesign", "Library", "Library", [])
         config.save(config.ProjectConfig(root=self.library, app_project="SequenceTree"))
 
     def test_the_library_runs_the_other_projects_application(self):
@@ -228,6 +228,32 @@ class Running(ToolTestCase):
     def test_no_build_with_nothing_built_is_an_error(self):
         with self.assertRaises(LoaderError):
             cli._run_tool(args.parse(["tool", "--no-build"]), self.root)
+
+    def test_keep_open_protects_a_running_tool_with_or_without_a_build(self):
+        self.add_app("Design")
+        settings = config.find_by_name("SequenceTree")
+        settings.app_keep_open = True
+        config.save(settings)
+        library = make_project(self.home, "Library", "Library", "Library", [])
+        config.save(config.ProjectConfig(root=library, app_project="SequenceTree"))
+        cli.appctl.path_running.return_value = True
+
+        with mock.patch.object(cli, "_quit_standalone") as quit_app:
+            for words, cwd in [(["tool", "SequenceTree", "--no-build", "--", "--open", "/y.json"], self.home),
+                               ([], library)]:
+                with self.subTest(words=words), mock.patch.object(Path, "cwd", return_value=cwd):
+                    self.assertEqual(cli.main(words), 1)
+            quit_app.assert_not_called()
+        cli.build.build.assert_not_called()
+        self.assertEqual(self.opened, [])
+
+    def test_keep_open_still_launches_a_closed_tool(self):
+        self.add_app("Design")
+        config.save(config.ProjectConfig(root=self.root, app_target="Design", app_keep_open=True))
+        with mock.patch.object(cli, "_quit_standalone") as quit_app:
+            self.assertEqual(cli._run_tool(args.parse(["tool", "--no-build"]), self.root), 0)
+            quit_app.assert_not_called()
+        self.assertEqual(self.opened, [["open", str(self.build_dir / "Design.app")]])
 
     def test_a_copy_that_will_not_close_stops_the_run_before_building(self):
         self.add_app("Design")

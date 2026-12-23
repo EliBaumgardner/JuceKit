@@ -168,10 +168,10 @@ afterwards.
 TOOL = """\
 run-plugin tool [project] [debug|release] [--no-build] [-- ARGS...]
 
-Builds the project's own application, quits a copy of it that is already running, and
-opens the new build, the way `run-plugin standalone` does for a plugin's standalone app.
-It is for any CMake application of a project that is not a plugin: a design tool, a test
-host, a utility.
+By default, quits a running copy of the project's application, builds it and opens it.
+To protect a running session, set app_keep_open = true in the [project] section of
+the application project's INI file. While the app is open, the command stops before
+quitting, building or opening another copy. This also applies with --no-build.
 
 The application is the target the project's settings name (`run-plugin init --app TARGET`);
 otherwise the only application bundle in the build folder, which init stores by itself.

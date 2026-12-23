@@ -94,12 +94,16 @@ def print_tool_plan(p: plan.ToolPlan) -> None:
 
 
 def _run_tool(req: args.Request, cwd: Path) -> int:
-    """Build the project's application target, close a running copy and open the new build with its arguments."""
+    """Check for a running copy before building and opening the application."""
     plan_obj = plan.resolve_tool(req, cwd)
     print_tool_plan(plan_obj)
 
-    if plan_obj.app_path is not None and not _quit_standalone(plan_obj.app_path, plan_obj.target):
-        raise LoaderError(f"{plan_obj.target} is still open, so nothing was built")
+    if plan_obj.app_path is not None:
+        if plan_obj.keep_open:
+            if appctl.path_running(str(plan_obj.app_path)):
+                raise LoaderError(f"{plan_obj.target} is already running. Left it open. No build or launch was attempted.")
+        elif not _quit_standalone(plan_obj.app_path, plan_obj.target):
+            raise LoaderError(f"{plan_obj.target} is still open, so nothing was built")
 
     if req.build:
         build.build(plan_obj.build_dir, plan_obj.target)

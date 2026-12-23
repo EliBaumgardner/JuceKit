@@ -35,6 +35,7 @@ class ToolPlan:
     app_path: Optional[Path]
     args: list[str]
     reasons: dict[str, str]
+    keep_open: bool = False
 
 
 def _find_project(request: Request, cwd: Path, reasons: dict[str, str]) -> tuple[Path, Optional[config.ProjectConfig]]:
@@ -228,4 +229,7 @@ def resolve_tool(request: Request, cwd: Path) -> ToolPlan:
         app_args = []
         reasons["args"] = "none"
 
-    return ToolPlan(root=root, target=target, build_dir=build_dir, app_path=app_path, args=app_args, reasons=reasons)
+    return ToolPlan(
+        root=root, target=target, build_dir=build_dir, app_path=app_path,
+        args=app_args, reasons=reasons, keep_open=cfg is not None and cfg.app_keep_open,
+    )

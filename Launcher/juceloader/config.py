@@ -39,6 +39,7 @@ class ProjectConfig:
     app_args: Optional[str] = None
     app_project: Optional[str] = None
     test: TestSettings = field(default_factory=TestSettings)
+    app_keep_open: bool = False
 
 
 def _projects_dir() -> Path:
@@ -126,6 +127,10 @@ def _read_config(path: Path) -> Optional[ProjectConfig]:
         app_target = parser.get("project", "app_target", fallback=None)
         app_args = parser.get("project", "app_args", fallback=None)
         app_project = parser.get("project", "app_project", fallback=None)
+        try:
+            app_keep_open = parser.getboolean("project", "app_keep_open", fallback=False)
+        except ValueError:
+            raise LoaderError(f"app_keep_open in {path} must be true or false")
         test_settings = _read_test_settings(parser, path)
         return ProjectConfig(
             root=root_path,
@@ -138,6 +143,7 @@ def _read_config(path: Path) -> Optional[ProjectConfig]:
             app_target=app_target,
             app_args=app_args,
             app_project=app_project,
+            app_keep_open=app_keep_open,
             test=test_settings,
         )
     except LoaderError:
@@ -193,6 +199,8 @@ def save(cfg: ProjectConfig) -> None:
         parser.set("project", "app_args", cfg.app_args.replace("%", "%%"))
     if cfg.app_project is not None:
         parser.set("project", "app_project", cfg.app_project)
+    if cfg.app_keep_open:
+        parser.set("project", "app_keep_open", "true")
     _write_test_settings(parser, cfg.test)
 
     with open(target_file, "w", encoding="utf-8") as handle:
