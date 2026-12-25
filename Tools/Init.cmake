@@ -3,9 +3,9 @@
 #     cmake -P <JuceKit>/Tools/Init.cmake
 #
 # It writes only files that are missing, never deletes anything, and is safe to run again:
-#   - JuceKit.json: each module found under the project (a file starting `export module <name>;`),
-#     with its folder and the other found modules it imports. With none found, <project>.Core in
-#     Source/Core.
+#   - JuceKit.json: each module found under the project (.cppm files starting `export module <name>:<Part>;`),
+#     with the folder its files share and the other found modules it imports. With none found,
+#     <project>.Core in Source/Core.
 #   - CMakePresets.json: debug and release builds with Ninja into cmake-build-debug and
 #     cmake-build-release.
 #   - CMakeLists.txt: written when missing. An existing one gets the toolchain line before
@@ -57,7 +57,7 @@ if(lists MATCHES "jucekit_(module|standard_library)[ \t]*\\(" AND NOT lists MATC
     set(declares_by_hand TRUE)
 endif()
 
-# Modules: every primary interface under the project folder.
+# Modules: every module a file under the project folder is part of, in the folder its files share.
 file(GLOB_RECURSE candidates LIST_DIRECTORIES false RELATIVE "${root}" "${root}/*.cppm" "${root}/*.ixx")
 list(SORT candidates)
 set(names "")
@@ -72,14 +72,20 @@ foreach(file IN LISTS candidates)
     endif()
     file(STRINGS "${root}/${file}" declaration LIMIT_COUNT 1
             REGEX "^[ \t]*(export[ \t]+)?module[ \t]+[A-Za-z0-9_.]+[ \t]*(:[ \t]*[A-Za-z0-9_]+)?[ \t]*;")
-    if(declaration MATCHES "^[ \t]*export[ \t]+module[ \t]+([A-Za-z0-9_.]+)[ \t]*\\\\?;")
-        set(name "${CMAKE_MATCH_1}")
-        if(name IN_LIST names)
-            continue()
-        endif()
+    if(declaration MATCHES "^[ \t]*(export[ \t]+)?module[ \t]+([A-Za-z0-9_.]+)")
+        set(name "${CMAKE_MATCH_2}")
         cmake_path(GET file PARENT_PATH folder)
-        list(APPEND names "${name}")
-        set("folder_${name}" "${folder}")
+        if(NOT name IN_LIST names)
+            list(APPEND names "${name}")
+            set("folder_${name}" "${folder}")
+        endif()
+        set(shared "${folder_${name}}")
+        cmake_path(IS_PREFIX shared "${folder}" NORMALIZE holds_file)
+        while(shared AND NOT holds_file)
+            cmake_path(GET shared PARENT_PATH shared)
+            cmake_path(IS_PREFIX shared "${folder}" NORMALIZE holds_file)
+        endwhile()
+        set("folder_${name}" "${shared}")
     endif()
 endforeach()
 
@@ -87,9 +93,9 @@ if(NOT names AND NOT declares_by_hand)
     set(name "${project_name}.Core")
     list(APPEND names "${name}")
     set("folder_${name}" "Source/Core")
-    if(NOT EXISTS "${root}/Source/Core/Core.cppm")
-        file(WRITE "${root}/Source/Core/Core.cppm" "export module ${name};\n\nexport import :Exports;\n")
-        say("wrote Source/Core/Core.cppm, the primary interface of ${name}")
+    if(NOT EXISTS "${root}/Source/Core")
+        file(MAKE_DIRECTORY "${root}/Source/Core")
+        say("made Source/Core, the folder of the module ${name}")
     endif()
 endif()
 

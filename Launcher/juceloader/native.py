@@ -4,7 +4,7 @@ import hashlib
 import subprocess
 from pathlib import Path
 
-from juceloader import history
+from juceloader import paths
 from juceloader.errors import LoaderError
 
 SOURCE = Path(__file__).parent / "native" / "jlhelper.swift"
@@ -13,7 +13,7 @@ SOURCE = Path(__file__).parent / "native" / "jlhelper.swift"
 def helper_path() -> Path:
     """The compiled helper for the current source, compiling it with swiftc the first time."""
     digest = hashlib.sha256(SOURCE.read_bytes()).hexdigest()[:12]
-    binary = history._state_dir() / "bin" / f"jlhelper-{digest}"
+    binary = paths.state_dir() / "bin" / f"jlhelper-{digest}"
     if binary.is_file():
         return binary
     binary.parent.mkdir(parents=True, exist_ok=True)

@@ -1,5 +1,7 @@
 """Client for a running plugin's JUCE InterprocessConnection test port."""
 
+import base64
+import binascii
 from dataclasses import dataclass
 import json
 import os
@@ -9,7 +11,7 @@ import time
 from pathlib import Path
 from typing import Callable, Optional
 
-from juceloader import history
+from juceloader import paths
 from juceloader.errors import LoaderError
 
 MAGIC = 0xF2B49E2C
@@ -31,7 +33,7 @@ class PortFile:
 
 def ports_dir() -> Path:
     """Return the folder where running plugins write their test port files."""
-    return history._state_dir() / "ports"
+    return paths.state_dir() / "ports"
 
 
 def pid_alive(pid: int) -> bool:
@@ -136,6 +138,27 @@ def request(port: int, payload: dict, timeout: float = 5.0) -> dict:
         error = reply.get("error")
         raise TestPortError(str(error) if error else "the plugin refused the request")
     return reply
+
+
+def status(port: int) -> dict:
+    """The plugin's playback status: its host, sample rate, block size, blocks processed, and whether the host is playing."""
+    return request(port, {"command": "status"})
+
+
+def get_state(port: int) -> bytes:
+    """The plugin's state, as the bytes a host saves with a session."""
+    encoded = request(port, {"command": "getState"}).get("state")
+    if not isinstance(encoded, str):
+        raise TestPortError("the plugin's reply to getState holds no state")
+    try:
+        return base64.b64decode(encoded, validate=True)
+    except (binascii.Error, ValueError):
+        raise TestPortError("the plugin's state is not base64 text") from None
+
+
+def set_state(port: int, state: bytes) -> dict:
+    """Replace the plugin's state with the given bytes and return its status afterwards."""
+    return request(port, {"command": "setState", "state": base64.b64encode(state).decode("ascii")})
 
 
 def wait_for_port(

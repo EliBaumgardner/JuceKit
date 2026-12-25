@@ -8,7 +8,7 @@ from pathlib import Path
 from tempfile import TemporaryDirectory
 from unittest import mock
 
-from juceloader import args, cli, config, midi, scenario
+from juceloader import args, config, midi, scenario, testrun
 from juceloader.daws import ableton
 from juceloader.errors import LoaderError
 
@@ -23,16 +23,16 @@ class PlayLength(unittest.TestCase):
 
     def test_seconds_on_the_command_line_win(self):
         request = args.parse(["test", "case.json", "--seconds", "1.5"])
-        case = cli._test_scenario(request, self.cwd, config.TestSettings(seconds=9))
+        case = testrun.scenario_for(request, self.cwd, config.TestSettings(seconds=9))
         self.assertEqual(case.seconds, 1.5)
 
     def test_the_scenario_file_wins_over_the_project_settings(self):
-        case = cli._test_scenario(args.parse(["test", "case.json"]), self.cwd, config.TestSettings(seconds=9))
+        case = testrun.scenario_for(args.parse(["test", "case.json"]), self.cwd, config.TestSettings(seconds=9))
         self.assertEqual(case.seconds, 3)
 
     def test_the_project_settings_apply_without_a_scenario(self):
-        self.assertEqual(cli._test_scenario(args.parse(["test"]), self.cwd, config.TestSettings(seconds=9)).seconds, 9)
-        self.assertEqual(cli._test_scenario(args.parse(["test"]), self.cwd, config.TestSettings()).seconds, 4.0)
+        self.assertEqual(testrun.scenario_for(args.parse(["test"]), self.cwd, config.TestSettings(seconds=9)).seconds, 9)
+        self.assertEqual(testrun.scenario_for(args.parse(["test"]), self.cwd, config.TestSettings()).seconds, 4.0)
 
 
 def event(source, data):
@@ -42,7 +42,7 @@ def event(source, data):
 class CountedNotes(unittest.TestCase):
 
     def setUp(self):
-        self.recording = cli.Recording(
+        self.recording = testrun.Recording(
             events=[event("IAC Bus 1", [0x90, 36, 127]), event("Plug", [0x90, 60, 90]), event("IAC Bus 1", [0x90, 60, 90])],
             status=None,
             started_by="",
@@ -50,16 +50,16 @@ class CountedNotes(unittest.TestCase):
 
     def test_a_probe_on_the_remote_port_leaves_out_the_transport_notes(self):
         settings = config.TestSettings(play_note=36, remote_port="IAC Bus 1")
-        outcome = cli._outcome(self.recording, "Plug", "IAC Bus 1", settings)
+        outcome = testrun.outcome(self.recording, "Plug", "IAC Bus 1", settings)
         self.assertEqual(outcome.notes, [60])
         self.assertEqual(outcome.routed_notes, [60])
 
     def test_a_probe_on_another_port_keeps_every_note(self):
         settings = config.TestSettings(play_note=36, remote_port="IAC Bus 2")
-        self.assertEqual(cli._outcome(self.recording, "Plug", "IAC Bus 1", settings).routed_notes, [36, 60])
+        self.assertEqual(testrun.outcome(self.recording, "Plug", "IAC Bus 1", settings).routed_notes, [36, 60])
 
     def test_no_output_port_means_no_notes_and_no_probe_means_no_routed_notes(self):
-        outcome = cli._outcome(self.recording, None, None, config.TestSettings())
+        outcome = testrun.outcome(self.recording, None, None, config.TestSettings())
         self.assertEqual(outcome.notes, [])
         self.assertIsNone(outcome.routed_notes)
 

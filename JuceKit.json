@@ -1,0 +1,21 @@
+{
+  "modules": {
+    "JuceKit.Core": {
+      "folder": "Core",
+      "libraries": "Core/Libraries.cmake",
+      "uses": ["JuceKitCoreHeaders", "KitUIFonts", "KitUIIcons", "JuceKitVterm", "JuceKitNativeWindows"],
+      "privateUses": ["JuceKitHostTestPort"]
+    }
+  },
+  "layers": {
+    "roots": ["Core"],
+    "testRoots": ["Tests"],
+    "external": {
+      "Background": { "deny": ["juce_gui_basics/", "juce_gui_extra/", "JuceKit/JuceInterface.h", "KitUI::"] },
+      "Patches": { "deny": ["juce_gui_basics/", "juce_gui_extra/", "JuceKit/JuceInterface.h", "KitUI::"] },
+      "Realtime": { "deny": ["juce_gui_basics/", "juce_gui_extra/", "JuceKit/JuceInterface.h", "KitUI::"] },
+      "State": { "deny": ["juce_gui_basics/", "juce_gui_extra/", "JuceKit/JuceInterface.h", "KitUI::"] },
+      "Testing": { "deny": ["juce_gui_basics/", "juce_gui_extra/", "JuceKit/JuceInterface.h", "KitUI::"] }
+    }
+  }
+}

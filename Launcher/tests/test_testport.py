@@ -128,6 +128,20 @@ class Requests(unittest.TestCase):
             testport.request(port, {"command": "nonsense"})
         self.assertIn("unknown command", str(caught.exception))
 
+    def test_set_state_sends_the_bytes_as_base64_and_get_state_decodes_them(self):
+        port, received = serve_once({"ok": True, "playing": False})
+        testport.set_state(port, b"\x00\xffpatch")
+        self.assertEqual(received, [{"command": "setState", "state": "AP9wYXRjaA=="}])
+        port, received = serve_once({"ok": True, "state": "AP9wYXRjaA=="})
+        self.assertEqual(testport.get_state(port), b"\x00\xffpatch")
+        self.assertEqual(received, [{"command": "getState"}])
+
+    def test_a_get_state_reply_without_base64_state_raises(self):
+        for reply in ({"ok": True}, {"ok": True, "state": "not base64!"}):
+            port, _ = serve_once(reply)
+            with self.assertRaises(testport.TestPortError):
+                testport.get_state(port)
+
     def test_a_closed_port_raises(self):
         listener = socket.socket(socket.AF_INET, socket.SOCK_STREAM)
         listener.bind(("127.0.0.1", 0))

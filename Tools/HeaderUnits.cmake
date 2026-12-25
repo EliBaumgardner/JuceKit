@@ -14,6 +14,8 @@
 #   - A header that reaches the standard library starts with `import std;`, so its standard types
 #     match the std module's.
 #   - The first import of a new header needs a CMake run; later imports of it do not.
+#   - A header the build writes, such as one from juce_add_binary_data, is imported by its own
+#     name, and is found before the build has written it.
 #   - Targets added with add_subdirectory (JUCE, other libraries) are not read.
 #   - Clang's warning that header units are experimental is turned off.
 
@@ -286,8 +288,10 @@ function(jucekit_find_header name here directories output)
     set(found "")
     set(searched "${here}" ${directories})
     foreach(directory IN LISTS searched)
-        if(EXISTS "${directory}/${name}" AND NOT IS_DIRECTORY "${directory}/${name}")
-            cmake_path(SET found NORMALIZE "${directory}/${name}")
+        cmake_path(SET candidate NORMALIZE "${directory}/${name}")
+        get_property(generated SOURCE "${candidate}" PROPERTY GENERATED)
+        if(generated OR (EXISTS "${candidate}" AND NOT IS_DIRECTORY "${candidate}"))
+            set(found "${candidate}")
             break()
         endif()
     endforeach()
@@ -372,8 +376,15 @@ function(jucekit_header_unit name header importer users)
     target_compile_options(${name}Object PRIVATE $<TARGET_PROPERTY:${importer},COMPILE_OPTIONS>)
     target_include_directories(${name}Object PRIVATE $<TARGET_PROPERTY:${importer},INCLUDE_DIRECTORIES> "${JUCEKIT_INCLUDE_DIR}")
 
+    # A source file's properties hold for its whole directory, so a library that lists the header
+    # among its sources, as juce_add_binary_data does, would compile it as a header unit too.
     get_target_property(linked ${importer} JUCEKIT_LINKED)
     foreach(library IN LISTS linked)
+        get_target_property(sources ${library} SOURCES)
+        if(header IN_LIST sources)
+            list(REMOVE_ITEM sources "${header}")
+            set_property(TARGET ${library} PROPERTY SOURCES "${sources}")
+        endif()
         get_target_property(system ${library} SYSTEM)
         get_target_property(imported ${library} IMPORTED)
         target_include_directories(${name}Object SYSTEM PRIVATE $<TARGET_PROPERTY:${library},INTERFACE_SYSTEM_INCLUDE_DIRECTORIES>)

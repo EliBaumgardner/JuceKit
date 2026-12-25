@@ -4,7 +4,8 @@ permissions:
   contents: read
 
 # A push or pull request that changes only Markdown or the launcher runs nothing here;
-# launcher.yml tests the launcher.
+# launcher.yml tests the launcher. The launcher's client is also run against the real HostTestPort
+# here, in the build of JuceKit on its own, which a change to the launcher alone does not start.
 on:
   push:
     branches: [main]
@@ -22,13 +23,19 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
 
       - name: Test the layer, header-overview and JUCE-condition checks
         run: |
           python3 -B Tools/Tests/TestLayers.py
           python3 -B Tools/Tests/TestHeaderOverviews.py
           python3 -B Tools/Tests/TestConditions.py
+
+      - name: Hold JuceKit.Core to the checks
+        run: |
+          python3 -B Tools/CheckLayers.py --check
+          python3 -B Tools/CheckHeaderOverviews.py Core Tests
+          python3 -B Tools/CheckConditions.py Core Tests
 
   project:
     name: project (${{ matrix.system }}, CMake ${{ matrix.cmake }})
@@ -45,7 +52,7 @@ jobs:
     runs-on: ${{ matrix.runner }}
     timeout-minutes: 30
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
 
       - name: Put pipx's programs first on the path
         shell: bash
@@ -65,6 +72,15 @@ jobs:
       - name: Open the Visual Studio developer prompt
         if: matrix.system == 'windows'
         uses: ilammy/msvc-dev-cmd@v1
+
+      - name: Build JuceKit on its own, as an IDE that opens its folder does, and run its tests
+        if: matrix.system == 'macos'
+        run: |
+          git submodule update --init --depth 1
+          git clone --depth 1 --branch v3.16.0 https://github.com/catchorg/Catch2.git "$RUNNER_TEMP/Catch2"
+          cmake -S . -B "$RUNNER_TEMP/alone" -G Ninja -DCMAKE_BUILD_TYPE=Debug -DJUCEKIT_CATCH2="$RUNNER_TEMP/Catch2"
+          cmake --build "$RUNNER_TEMP/alone"
+          ctest --test-dir "$RUNNER_TEMP/alone" --output-on-failure
 
       - name: Set up, build and run the test project the way a user would
         shell: bash

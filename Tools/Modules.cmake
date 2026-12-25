@@ -5,15 +5,25 @@
 #       CMAKE_CXX_STDLIB_MODULES_JSON) instead of CMake's own, and turns CMAKE_CXX_MODULE_STD off.
 #   jucekit_module(<target> MODULE <name> DIRECTORY <dir> [EXCLUDE <file>...] [SETUP <function>])
 #       A static library of every .cpp and .cppm under <dir> whose module line names <name>.
-#       It writes the partition <name>:Exports, which re-exports every exported partition; the
-#       primary interface contains `export import :Exports;`. Adding or removing a file needs no
-#       CMake run; moving a file to another module, or between internal and exported, does.
+#       Every .cppm is a partition (`export module <name>:<Part>;`). The module's primary interface,
+#       the file `import <name>;` reads, is written by the build: it exports every exported
+#       partition, so no file in <dir> may declare it. Adding or removing a file needs no CMake
+#       run; moving a file to another module, or between internal and exported, does.
 #
 # SETUP is a project function that takes a target and applies the project's shared settings
 # (language level, warnings, include folders). JuceKit sets what modules need: module scanning for
 # every file that imports or declares a module, and Clang's -fmodules-reduced-bmi.
+#
+# JUCEKIT_WARNINGS are the warnings for a project's own files, which Plugin.cmake gives a plugin's
+# modules and Tests.cmake a test program's files.
 
 include_guard(GLOBAL)
+
+if(MSVC)
+    set(JUCEKIT_WARNINGS /W4 CACHE INTERNAL "Warnings for a project's own files")
+else()
+    set(JUCEKIT_WARNINGS -Wall -Wextra -Wno-unused-parameter CACHE INTERNAL "Warnings for a project's own files")
+endif()
 
 if(CMAKE_CXX_COMPILER_ID STREQUAL "Clang" AND CMAKE_CXX_COMPILER_VERSION VERSION_LESS 23)
     message(FATAL_ERROR "JuceKit needs Clang 23 or later, and ${CMAKE_CXX_COMPILER} is Clang ${CMAKE_CXX_COMPILER_VERSION}. "
@@ -129,6 +139,10 @@ function(jucekit_module target)
         if(NOT declaration MATCHES "^[ \t]*(export[ \t]+)?module[ \t]+${name}[ \t]*(:[ \t]*([A-Za-z0-9_]+))?[ \t]*\\\\?;")
             continue()
         endif()
+        if(CMAKE_MATCH_1 AND NOT CMAKE_MATCH_3)
+            message(FATAL_ERROR "${file} declares `export module ${module_MODULE};`, which JuceKit writes. "
+                    "Delete the file if it only exports the module's parts. If it declares anything of its own, name it as a part: `export module ${module_MODULE}:<Part>;`.")
+        endif()
         if(CMAKE_MATCH_1 OR CMAKE_MATCH_3)
             list(APPEND interfaces "${file}")
         else()
@@ -144,17 +158,17 @@ function(jucekit_module target)
     if(exports)
         string(APPEND exports ";\n")
     endif()
-    file(CONFIGURE OUTPUT "${generated}/Exports.cppm"
-            CONTENT "export module ${module_MODULE}:Exports;\n\n${exports}" @ONLY)
+    set(primary "${generated}/${module_MODULE}.cppm")
+    file(CONFIGURE OUTPUT "${primary}" CONTENT "export module ${module_MODULE};\n\n${exports}" @ONLY)
 
     add_library(${target} STATIC)
     target_sources(${target}
             PRIVATE ${implementations}
-            PUBLIC FILE_SET CXX_MODULES BASE_DIRS "${directory}" "${generated}" FILES ${interfaces} "${generated}/Exports.cppm")
+            PUBLIC FILE_SET CXX_MODULES BASE_DIRS "${directory}" "${generated}" FILES ${interfaces} "${primary}")
     if(module_SETUP)
         cmake_language(CALL ${module_SETUP} ${target})
     endif()
-    jucekit_reduced_interfaces(${target} "${implementations};${interfaces};${generated}/Exports.cppm")
+    jucekit_reduced_interfaces(${target} "${implementations};${interfaces};${primary}")
     set_target_properties(${target} PROPERTIES CXX_SCAN_FOR_MODULES ON JUCEKIT_MODULE TRUE)
 endfunction()
 

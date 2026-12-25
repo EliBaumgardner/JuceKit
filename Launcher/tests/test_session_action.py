@@ -4,7 +4,7 @@ import unittest
 from pathlib import Path
 from unittest import mock
 
-from juceloader import args, cli, config, history
+from juceloader import args, cli, config, history, session
 from juceloader.daws.base import LoadVerdict, SessionHolding
 from juceloader.project import PluginCodes
 
@@ -65,28 +65,28 @@ class FakeLive:
 class ChoosingTheAction(IsolatedTestCase):
 
     def action(self, holding, fmt="vst3"):
-        return cli._session_action(mock.Mock(format=fmt), holding, FakeLive(holding))
+        return session.action(mock.Mock(format=fmt), holding, FakeLive(holding))
 
     def test_a_loadable_instance_is_reopened(self):
-        self.assertEqual(self.action(SessionHolding(loadable={"vst3"}, expected=NEW)), cli.SessionAction.REOPEN)
+        self.assertEqual(self.action(SessionHolding(loadable={"vst3"}, expected=NEW)), session.SessionAction.REOPEN)
 
     def test_an_instance_saved_under_other_codes_is_updated(self):
-        self.assertEqual(self.action(SessionHolding(stale={"vst3": OLD}, expected=NEW)), cli.SessionAction.UPDATE)
+        self.assertEqual(self.action(SessionHolding(stale={"vst3": OLD}, expected=NEW)), session.SessionAction.UPDATE)
 
     def test_a_stale_instance_is_updated_even_beside_a_loadable_one(self):
-        self.assertEqual(self.action(SessionHolding(loadable={"vst3"}, stale={"vst3": OLD}, expected=NEW)), cli.SessionAction.UPDATE)
+        self.assertEqual(self.action(SessionHolding(loadable={"vst3"}, stale={"vst3": OLD}, expected=NEW)), session.SessionAction.UPDATE)
 
     def test_a_stale_instance_of_another_format_does_not_touch_the_set(self):
-        self.assertEqual(self.action(SessionHolding(loadable={"vst3"}, stale={"au": OLD}, expected=NEW)), cli.SessionAction.REOPEN)
+        self.assertEqual(self.action(SessionHolding(loadable={"vst3"}, stale={"au": OLD}, expected=NEW)), session.SessionAction.REOPEN)
 
     def test_a_set_without_the_plugin_gets_it_added(self):
-        self.assertEqual(self.action(SessionHolding(expected=NEW)), cli.SessionAction.ADD)
+        self.assertEqual(self.action(SessionHolding(expected=NEW)), session.SessionAction.ADD)
 
     def test_a_format_the_daw_cannot_edit_is_left_for_the_user(self):
-        self.assertEqual(self.action(SessionHolding(expected=NEW), fmt="au"), cli.SessionAction.BY_HAND)
+        self.assertEqual(self.action(SessionHolding(expected=NEW), fmt="au"), session.SessionAction.BY_HAND)
 
     def test_an_empty_session_cannot_be_given_the_plugin(self):
-        self.assertEqual(self.action(None), cli.SessionAction.BY_HAND)
+        self.assertEqual(self.action(None), session.SessionAction.BY_HAND)
 
 
 class RunningWithADevSet(IsolatedTestCase):

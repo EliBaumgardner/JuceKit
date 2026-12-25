@@ -3,8 +3,9 @@
 #     cmake -DWORK=<empty scratch folder> -P Tools/Tests/TestProject.cmake
 #
 # It copies the project, runs Init.cmake in it, then configures with the debug preset Init wrote,
-# checks that CMake makes no second copy of a module, builds and runs the project's test. Any step that fails stops it with that step's output. JuceKit's
-# CI runs it on macOS, Linux and Windows.
+# checks that CMake makes no second copy of a module, builds and runs the project's test. It then
+# configures Tools/Tests/Plugin, which checks what jucekit_plugin defines. Any step that fails
+# stops it with that step's output. JuceKit's CI runs it on macOS, Linux and Windows.
 
 cmake_minimum_required(VERSION 3.28)
 
@@ -33,4 +34,5 @@ if(copy)
 endif()
 run("${CMAKE_COMMAND}" --build --preset debug)
 run("${CMAKE_CTEST_COMMAND}" --test-dir cmake-build-debug --output-on-failure)
-message(STATUS "The test project was set up, built and run.")
+run("${CMAKE_COMMAND}" -S "${CMAKE_CURRENT_LIST_DIR}/Plugin" -B "${WORK}/Plugin" -G Ninja)
+message(STATUS "The test project was set up, built and run, and jucekit_plugin's definitions were checked.")

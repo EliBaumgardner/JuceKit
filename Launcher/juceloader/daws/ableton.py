@@ -264,6 +264,7 @@ class Ableton(MacDaw):
     process_name = "Live"
     app_glob = "Ableton Live*.app"
     app_env = "JUCELOADER_ABLETON_APP"
+    plugin_window_suffix = "/"
 
     def start_playback(self, settings: TestSettings) -> str:
         """Start Live's transport: the mapped play note when one is set, else the space bar."""

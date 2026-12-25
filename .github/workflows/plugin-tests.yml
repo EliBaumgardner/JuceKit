@@ -1,0 +1,104 @@
+name: plugin-tests
+
+# The test jobs of a plugin built with JuceKit, called from the plugin's own workflow:
+#
+#   jobs:
+#     tests:
+#       uses: EliBaumgardner/JuceKit/.github/workflows/plugin-tests.yml@main
+#       with:
+#         targets: MyPlugin_Tests
+#         realtime-option: MYPLUGIN_REALTIME_SANITIZER
+#         realtime-target: MyPlugin_RealtimeTests
+#
+# sanitizers builds the test targets with AddressSanitizer and UndefinedBehaviorSanitizer and runs
+# every test. realtime builds one test program with RealtimeSanitizer and runs it.
+on:
+  workflow_call:
+    inputs:
+      targets:
+        description: The test programs to build, separated by spaces
+        type: string
+        required: true
+      options:
+        description: Further options for the CMake configure step of the sanitizers job
+        type: string
+        default: ''
+      retried-label:
+        description: A ctest label whose tests run apart from the others and are tried up to three times, for tests that depend on a system service
+        type: string
+        default: ''
+      realtime-option:
+        description: The project's CMake option that turns on RealtimeSanitizer; without it the realtime job is left out
+        type: string
+        default: ''
+      realtime-target:
+        description: The test program that option adds
+        type: string
+        default: ''
+
+permissions:
+  contents: read
+
+jobs:
+  sanitizers:
+    runs-on: macos-latest
+    timeout-minutes: 60
+    env:
+      # Undefined behavior is only printed by default. This makes the test that reached it fail.
+      UBSAN_OPTIONS: halt_on_error=1:print_stacktrace=1
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          submodules: true
+
+      - name: Install LLVM and Ninja
+        run: brew install llvm ninja
+
+      - name: Configure with the address and undefined-behavior sanitizers
+        env:
+          OPTIONS: ${{ inputs.options }}
+        run: |
+          flags="-fsanitize=address,undefined -fno-omit-frame-pointer"
+          cmake -G Ninja -B build -DCMAKE_BUILD_TYPE=Debug -DCMAKE_C_FLAGS="$flags" -DCMAKE_CXX_FLAGS="$flags" $OPTIONS
+
+      - name: Build the tests
+        env:
+          TARGETS: ${{ inputs.targets }}
+        run: cmake --build build --target $TARGETS --parallel "$(sysctl -n hw.ncpu)"
+
+      - name: Run the tests
+        env:
+          RETRIED: ${{ inputs.retried-label }}
+        run: |
+          cd build
+          if [ -z "$RETRIED" ]; then
+            ctest --parallel "$(sysctl -n hw.ncpu)" --output-on-failure --timeout 120
+          else
+            ctest --parallel "$(sysctl -n hw.ncpu)" --output-on-failure --timeout 120 --label-exclude "$RETRIED"
+            ctest --output-on-failure --timeout 120 --label-regex "$RETRIED" --repeat until-pass:3
+          fi
+
+  realtime:
+    if: inputs.realtime-option != ''
+    runs-on: macos-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          submodules: true
+
+      - name: Install LLVM and Ninja
+        run: brew install llvm ninja
+
+      - name: Build the realtime tests with RealtimeSanitizer
+        env:
+          OPTION: ${{ inputs.realtime-option }}
+          TARGET: ${{ inputs.realtime-target }}
+        run: |
+          cmake -G Ninja -B build -DCMAKE_BUILD_TYPE=Debug "-D$OPTION=ON"
+          cmake --build build --target "$TARGET" --parallel "$(sysctl -n hw.ncpu)"
+
+      - name: Run the realtime tests
+        env:
+          TARGET: ${{ inputs.realtime-target }}
+        run: '"build/$TARGET"'

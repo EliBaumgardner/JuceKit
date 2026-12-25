@@ -65,7 +65,7 @@ class ConditionTests(unittest.TestCase):
     def test_headers_carry_juce_and_other_headers_do_not(self):
         self.write("Source/App/Through.cpp", 'import "Libraries/Interface.h";\n#if JUCE_MAC\n#endif\n')
         self.write("Source/App/Direct.cpp", '#include <JuceHeader.h>\n#if JUCE_MAC\n#endif\n')
-        self.write("Source/App/Kit.cpp", '#include <UI/Theme/Theme.h>\n#if JUCE_MAC\n#endif\n')
+        self.write("Source/App/Kit.cpp", 'import "JuceKit/JuceInterface.h";\n#if JUCE_MAC\n#endif\n')
         self.check()
 
         self.write("Source/App/Through.cpp", 'import "Libraries/System.h";\n#if JUCE_MAC\n#endif\n')

@@ -29,8 +29,8 @@ class MacDaw(Daw):
     """Finding, quitting and opening a DAW through its bundle id, which every edition and version of it shares.
 
     A subclass names the bundle id, the name its process runs under (which its windows and crash reports carry),
-    the pattern its app folders follow, the environment variable that can name a particular copy, and the
-    keystroke of its Don't Save button. Reading and editing session files is left to it;
+    the pattern its app folders follow, the environment variable that can name a particular copy, the
+    keystroke of its Don't Save button, and what follows a plugin's name in the title of its editor window. Reading and editing session files is left to it;
     by default a session is opened as it is and the plugin is added by hand.
     """
 
@@ -40,6 +40,7 @@ class MacDaw(Daw):
     app_env: str = ""
     dont_save_key: str = "d"
     dont_save_command: bool = True
+    plugin_window_suffix: str = ""
     pacing = appctl.Pacing()
 
     def find_app(self) -> Optional[Path]:
@@ -115,8 +116,8 @@ class MacDaw(Daw):
         return sorted(path.name for path in reports if path.stat().st_mtime >= since)
 
     def plugin_window(self, plugin_name: str) -> Optional[int]:
-        """The window number of the first window of the DAW's process whose title starts with the plugin's name and a slash."""
-        found = json.loads(native.run_helper(["windows", self.process_name, f"{plugin_name}/"]))
+        """The window number of the first window of the DAW's process whose title starts with the plugin's name and the DAW's suffix."""
+        found = json.loads(native.run_helper(["windows", self.process_name, f"{plugin_name}{self.plugin_window_suffix}"]))
         return found[0]["id"] if found else None
 
     def plugin_formats_in_session(self, session: Path, plugin_name: str, codes: Optional[PluginCodes]) -> SessionHolding:

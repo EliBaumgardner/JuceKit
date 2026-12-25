@@ -2,13 +2,13 @@
 
 # JuceKit
 
-**Interface components, build tools and a plugin launcher for JUCE developers.**
+**Plugin parts, build tools and a plugin launcher for JUCE developers.**
 
-[JUCE](https://juce.com) is a C++ framework for writing audio plugins and desktop apps. JuceKit adds three things to it: ready-made interface components, CMake tools for projects written as C++20 modules, and a terminal command that builds your plugin and opens it in Ableton Live. Each one works without the other two.
+[JUCE](https://juce.com) is a C++ framework for writing audio plugins and desktop apps. JuceKit adds three things to it: a module of ready-made parts for plugins, CMake tools for projects written as C++20 modules, and a terminal command that builds your plugin and opens it in Ableton Live. The module needs the CMake tools. The tools and the command each work alone.
 
 [![tools](https://github.com/EliBaumgardner/JuceKit/actions/workflows/tools.yml/badge.svg)](https://github.com/EliBaumgardner/JuceKit/actions/workflows/tools.yml)
 
-[What it is](#what-it-is) · [Getting started](#getting-started) · [Folders](#folders) · [KitUI guide](Documentation/KitUI.md) · [Build tools guide](Documentation/Tools.md) · [JuceLoader guide](Launcher/README.md)
+[What it is](#what-it-is) · [Getting started](#getting-started) · [Folders](#folders) · [Modules](Documentation/Modules.md) · [KitUI guide](Documentation/KitUI.md) · [Build tools guide](Documentation/Tools.md) · [JuceLoader guide](Launcher/README.md)
 
 </div>
 
@@ -16,9 +16,13 @@
 
 ## What it is
 
-### KitUI: interface components
+### JuceKit.Core: parts for plugins
 
-KitUI is a library of components to build a plugin's or app's window from: buttons, bars, menus, dialogs, value editors, a code editor, a terminal, a piano keyboard, and a canvas of nodes joined by arrows. They all share one visual style, with fonts and icons included, so an interface built from them looks consistent without drawing each control yourself.
+`JuceKit.Core` is one C++20 module with two namespaces. `KitUI` is for the window, and `JuceKit` is for the processor, which works without a window.
+
+**`KitUI`** is a library of components to build a plugin's or app's window from: buttons, bars, menus, dialogs, value editors, a code editor, a terminal, a piano keyboard, and a canvas of nodes joined by arrows. They all share one visual style, with fonts and icons included, so an interface built from them looks consistent without drawing each control yourself.
+
+**`JuceKit`** holds the parts most plugins write again: queues and snapshots that pass data to and from the audio thread without locks, background jobs that report only the newest result, patch files with a recent list and an unsaved-changes flag, saving the state from any thread, undoable edits, and a local test port for checking a plugin inside a host.
 
 ### The build tools: C++20 modules with CMake
 
@@ -37,38 +41,20 @@ It can also open your plugin's standalone app instead of Live. JuceLoader runs o
 
 ### Projects that use it
 
-[SequenceTree](https://github.com/EliBaumgardner/SequenceTree), a MIDI sequencer, and [Kit-Cat](https://github.com/EliBaumgardner/Kit-Cat), an instrument that rebuilds live sound from your samples, are both built with KitUI and the build tools.
+[SequenceTree](https://github.com/EliBaumgardner/SequenceTree), a MIDI sequencer, and [Kit-Cat](https://github.com/EliBaumgardner/Kit-Cat), an instrument that rebuilds live sound from your samples, are both built with `JuceKit.Core` and the build tools.
 
 ## Getting started
 
-KitUI and the build tools are added to your project. JuceLoader is installed on your computer instead, so if it is all you want, go straight to [JuceLoader](#juceloader).
+`JuceKit.Core` and the build tools are added to your project. JuceLoader is installed on your computer instead, so if it is all you want, go straight to [JuceLoader](#juceloader).
 
-For KitUI or the build tools, add JuceKit to your project's Git repository as a submodule. The second command also downloads JUCE, which JuceKit includes:
+For either of them, add JuceKit to your project's Git repository as a submodule. The second command also downloads JUCE, which JuceKit includes:
 
 ```bash
 git submodule add https://github.com/EliBaumgardner/JuceKit.git External/JuceKit
 git submodule update --init --recursive
 ```
 
-### KitUI only
-
-Needs CMake 3.22 or later and a C++20 compiler. Add these lines to your `CMakeLists.txt`, below its `project(...)` line. `MyApp` is your app; for a plugin, use `juce_add_plugin` in place of `juce_add_gui_app`.
-
-```cmake
-add_subdirectory(External/JuceKit/External/JUCE)
-add_subdirectory(External/JuceKit/UI)
-
-juce_add_gui_app(MyApp VERSION 1.0)
-target_sources(MyApp PRIVATE Source/Main.cpp)
-target_link_libraries(MyApp PRIVATE KitUI)
-```
-
-```bash
-cmake -B build
-cmake --build build
-```
-
-### The build tools only
+### The build tools
 
 Needs CMake 3.28 or later, Ninja, and Clang 23 or later (Homebrew's LLVM on macOS) or Visual Studio 2022 17.6 or later. The first command sets the project up: it writes `JuceKit.json`, which lists your modules, and the CMake files that build them.
 
@@ -78,24 +64,48 @@ cmake --preset debug
 cmake --build --preset debug
 ```
 
-### Both
+### A plugin with JuceKit.Core
 
-Run the three commands for the build tools. Then add the KitUI lines to the end of the `CMakeLists.txt` they set up, and build again:
+Needs Clang, because the module imports JUCE as a header unit, which only Clang builds here. Add `JuceKit.Core` to the modules in `JuceKit.json`, and to the `"uses"` of each module that imports it. It has no folder, because it is JuceKit's own:
+
+```json
+{
+  "modules": {
+    "JuceKit.Core": { "privateUses": ["MyPluginPluginDefinitions"] },
+    "MyPlugin.Editor": { "folder": "Source/Editor", "uses": ["JuceKit.Core"], "privateUses": ["MyPluginPluginDefinitions"] }
+  }
+}
+```
+
+Then add JUCE and the plugin to `CMakeLists.txt`:
 
 ```cmake
 add_subdirectory(External/JuceKit/External/JUCE)
-add_subdirectory(External/JuceKit/UI)
+include(External/JuceKit/Tools/JuceKit.cmake)
 
-juce_add_gui_app(MyApp VERSION 1.0)
-target_sources(MyApp PRIVATE Source/Main.cpp)
-target_link_libraries(MyApp PRIVATE KitUI)
+jucekit_plugin(MyPlugin PRODUCT_NAME "My Plugin" FORMATS AU VST3 Standalone)
+
+function(my_module target)
+    jucekit_plugin_module(${target})
+endfunction()
+
+jucekit_project(SETUP my_module)
+jucekit_link_plugin(MyPlugin MODULES MyPluginEditor JuceKitCore JUCE juce::juce_audio_utils juce::juce_gui_extra)
 ```
+
+A file then takes the module with `import JuceKit.Core;` and JUCE with `import "JuceKit/JuceInterface.h";`, or `"JuceKit/JuceProcessor.h"` in the processor. The [build tools guide](Documentation/Tools.md) explains each function and has the [compiler install commands](Documentation/Tools.md#what-you-need) for macOS, Linux and Windows.
+
+### JuceKit on its own
+
+To work on JuceKit itself, clone it and open its folder in your IDE, or build it from the terminal. This compiles `JuceKit.Core` without a plugin, and needs the same tools as a plugin does:
 
 ```bash
-cmake --build --preset debug
+git submodule update --init
+cmake -S . -B cmake-build-debug -G Ninja
+cmake --build cmake-build-debug
 ```
 
-To use JUCE or KitUI inside your own module files, follow one more step in the [build tools guide](Documentation/Tools.md#using-juce-or-kitui-from-modules). The same guide has the [compiler install commands](Documentation/Tools.md#what-you-need) for macOS, Linux and Windows.
+A project that uses `JuceKit.Core` builds the module's tests into its own test programs. JuceKit builds and runs them itself when it is given a Catch2 checkout, `-DJUCEKIT_CATCH2=<folder>`; [Testing JuceKit.Core](Documentation/Tools.md#testing-jucekitcore) has the commands.
 
 ### JuceLoader
 
@@ -134,23 +144,26 @@ To open the standalone app instead, use `run-plugin standalone`. `run-plugin hel
 
 | Folder | What it holds |
 |---|---|
-| `UI/` | KitUI, with its fonts and icons in `UI/Resources/` |
-| `Tools/` | the build tools, two optional checks on your source code written in Python, and the tools' own tests |
+| `Core/` | the module `JuceKit.Core`, with KitUI's fonts and icons in `Core/Resources/` |
+| `Tools/` | the build tools, the optional checks on your source code written in Python, and the tools' own tests |
 | `Launcher/` | JuceLoader: the `run-plugin` command, its installer, guide and tests |
-| `Documentation/` | the guides to KitUI and the build tools |
+| `Tests/` | the tests of `JuceKit.Core`, which a project that uses it builds into a test program of its own and JuceKit builds into `JuceKit_Tests` |
+| `Documentation/` | what the module holds, and the guides to KitUI and the build tools |
 | `External/JUCE` | JUCE, as a Git submodule |
 | `External/libvterm` | libvterm, the terminal emulator behind KitUI's terminal component |
 
 ## Documentation
 
-- The [KitUI guide][kitui] lists every component, shows a complete `CMakeLists.txt`, and gives the rules for using the library.
+- The [module page][modules] says what `JuceKit.Core` is for, how a project uses it and how to add a part to it.
+- The [KitUI guide][kitui] lists every component, and gives the rules for using the library.
 - The [build tools guide][tools] covers setting up a project, `JuceKit.json`, writing module files, using JUCE and KitUI from modules, and the source checks.
 - The [JuceLoader guide][launcher] covers every `run-plugin` command, how it chooses what to build and open, and automated testing of a plugin in Live.
 
 ## License
 
-JuceKit's own source is available under the [MIT license](LICENSE). The parts it carries keep their own licenses: [JUCE](https://juce.com), [libvterm](External/libvterm/LICENSE) and the [Geist fonts](UI/Resources/Fonts/OFL.txt).
+JuceKit's own source is available under the [MIT license](LICENSE). The parts it carries keep their own licenses: [JUCE](https://juce.com), [libvterm](External/libvterm/LICENSE) and the [Geist fonts](Core/Resources/Fonts/OFL.txt).
 
+[modules]: Documentation/Modules.md
 [kitui]: Documentation/KitUI.md
 [tools]: Documentation/Tools.md
 [launcher]: Launcher/README.md

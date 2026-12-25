@@ -7,7 +7,8 @@ No compiler warning can tell that apart from a correct file, where JUCE_WINDOWS 
 
 A named module never carries macros, so `import App.Core;` does not help. A file that tests a JUCE_
 macro therefore needs, above the test, one of:
-  - an include or import of a JUCE or KitUI header (<juce_core/juce_core.h>, "JuceHeader.h")
+  - an include or import of a header that is JUCE's or holds it (<juce_core/juce_core.h>,
+    "JuceHeader.h", "JuceKit/JuceProcessor.h")
   - an include or import of a project header that passes one on: an imported header passes on what it
     includes and what it imports with `export import`, an included header everything it sees
 
@@ -25,7 +26,7 @@ from CheckLayers import HEADER_IMPORT, INCLUDE, SOURCE_SUFFIXES, discover_files,
 
 CONDITION = re.compile(r'^[^\S\n]*#[^\S\n]*(?:if|ifdef|ifndef|elif|elifdef|elifndef)\b(.*)')
 JUCE_MACRO = re.compile(r'\bJUCE_\w+')
-JUCE_HEADERS = ("juce_", "JuceHeader.h", "UI/")
+JUCE_HEADERS = ("juce_", "JuceHeader.h", "JuceKit/JuceProcessor.h", "JuceKit/JuceInterface.h")
 
 
 class MacroReach:
