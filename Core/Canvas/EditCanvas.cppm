@@ -10,10 +10,10 @@ import :FrameClock;
 import :NodeManager;
 
 /*
-    EditCanvas displays a document as editable nodes and arrows. rebuildFromNodeMap creates the
-    view when a document opens. Later, handleAsyncUpdate applies changes collected by
-    CanvasTreeListener. Moving one node then requires updating only that node and the arrows
-    connected to it.
+    EditCanvas turns an application's graph document into a working view of nodes and arrows. It
+    builds the view when a graph opens, then applies the changes collected by CanvasTreeListener.
+    Moving one node can update its position and the arrows touching it without rebuilding the rest
+    of the view.
 */
 
 export namespace KitUI

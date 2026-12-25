@@ -4,9 +4,9 @@ import "JuceKit/JuceInterface.h";
 import std;
 
 /*
-    FrameClock tells animated nodes and arrows when the display refreshes. One callback supplies
-    the same time to every animation on the canvas, keeping their movement in step. When nothing
-    is moving, the clock releases the callback so the idle canvas needs no animation updates.
+    FrameClock gives the animations on a canvas a common time for each display refresh. A node and
+    its attached arrows can then advance together. The clock stops requesting frames when the last
+    animation unsubscribes.
 */
 
 export namespace KitUI

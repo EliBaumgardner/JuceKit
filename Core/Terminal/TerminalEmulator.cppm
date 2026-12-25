@@ -4,10 +4,10 @@ import "JuceKit/Terminal.h";
 import std;
 
 /*
-    TerminalEmulator turns a program's output into a screen of text. A program can move the cursor
-    or replace a line it printed earlier. The emulator uses the libvterm library to interpret
-    those commands so the screen shows the latest contents. It also keeps earlier lines for
-    scrolling back. Use the emulator from one thread at a time.
+    TerminalEmulator turns a program's output into the current terminal screen and a history of
+    earlier lines. A program can move the cursor back and overwrite a progress message. Interpreting
+    that movement lets the user see one changing line instead of a new line for every update. Only
+    one thread should access the emulator at a time.
 */
 
 export namespace KitUI

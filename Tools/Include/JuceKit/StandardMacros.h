@@ -25,8 +25,7 @@ import std;
 #endif
 
 /*
-    StandardMacros.h supplies standard library macros such as assert and errno that import std
-    cannot provide. The compiler builds this header once for all files that import it. Whether
-    assertions run therefore depends on the NDEBUG setting used to compile this header, even if a
-    later file defines it differently.
+    StandardMacros.h supplies standard library macros such as assert and errno that a named module
+    cannot export. The build compiles the header unit once, so the assertion setting in effect then
+    applies to its importers.
 */

@@ -4,9 +4,9 @@ import "JuceKit/JuceInterface.h";
 import std;
 
 /*
-    drawnCursor creates a mouse pointer from a drawing supplied by the tool. The centre of the
-    image is the point where a click takes effect. A brush can therefore show the area it will
-    paint around the actual editing position.
+    The drawnCursor function lets a tool draw its own mouse pointer. The centre of the drawing is
+    the point that acts on the document, so a brush can show the area it will paint around the next
+    click.
 */
 
 export namespace KitUI

@@ -9,10 +9,9 @@ import :PatchStore;
 import :ValueEditor;
 
 /*
-    PatchControls lets the user name, save and open patches, the files that hold a plugin's
-    settings and work. Before switching files, leavePatch checks for unsaved changes. If the user
-    closes the prompt without choosing what to do, the current patch stays open. Continuing the
-    switch would discard edits without permission.
+    PatchControls lets the user name, open and save a plugin's work as a patch file. Before
+    replacing a patch with unsaved edits, it asks whether to save them. Dismissing the question or
+    failing to save leaves the current patch open.
 */
 
 export namespace KitUI

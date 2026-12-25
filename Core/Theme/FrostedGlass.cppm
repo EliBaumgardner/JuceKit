@@ -6,11 +6,10 @@ import std;
 import :Theme;
 
 /*
-    FrostedGlass fills part of a bar or menu with a blurred picture of the component behind it,
-    so the canvas shows through as frosted glass. Blurring every frame would slow a drag, so the
-    picture is kept until the application sets backdropStale. After a rebuild only the tiles
-    whose pixels changed are repainted, so a node moving under one menu does not redraw the others.
-    unfrostedArea is the part of the backdrop nothing covers, which is left out of the picture.
+    FrostedGlass draws the blurred background visible through a bar or menu. It reuses the image
+    until the application marks the scene behind it as changed. After rebuilding the image it
+    repaints only the parts that differ, so dragging a node under one menu need not redraw every
+    menu.
 */
 
 export namespace KitUI

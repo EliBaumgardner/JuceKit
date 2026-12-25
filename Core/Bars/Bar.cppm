@@ -7,10 +7,9 @@ import :IconButton;
 import :Theme;
 
 /*
-    Bar places controls along the edge of a panel or window. It groups related buttons and can
-    attach groups to opposite ends. Extra space then opens between the groups as the window grows,
-    keeping the buttons within each group together. layoutLength tells the containing view how
-    much room to reserve.
+    Bar arranges groups of controls along a horizontal or vertical edge of a window. Groups can stay
+    anchored to opposite ends as the window grows. The extra space falls between the two sets of
+    groups, keeping related controls together.
 */
 
 export namespace KitUI

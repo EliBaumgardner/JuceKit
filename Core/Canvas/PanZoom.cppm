@@ -4,9 +4,9 @@ import "JuceKit/JuceInterface.h";
 import std;
 
 /*
-    PanZoom calculates where to draw the canvas and how large to make it. Enlarging the view from
-    the top left would move the detail under the pointer. zoomBy shifts the canvas as it changes
-    the scale so that detail stays under the pointer.
+    PanZoom calculates the scale and offset for drawing a document in a scrollable view. When the
+    user zooms around the pointer, it adjusts the offset so the same point in the document stays
+    under the pointer.
 */
 
 export namespace KitUI

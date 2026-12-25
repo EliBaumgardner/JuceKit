@@ -6,10 +6,10 @@ import std;
 import :ScaledView;
 
 /*
-    PopupWindow displays a control or editor in its own window. PopupWindowLauncher::show can
-    bring an existing window back with its contents intact. When the content must refer to a
-    different document, pass a function that creates a new view so the user cannot keep editing
-    the previous one.
+    PopupWindow displays a component in a separate window using the interface settings of the view
+    that opened it. The opening control must be inside a ScaledView so the popup can find those
+    settings. PopupWindowLauncher can bring the existing window forward or create a fresh view for a
+    different document.
 */
 
 export namespace KitUI

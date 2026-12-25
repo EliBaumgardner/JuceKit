@@ -4,11 +4,9 @@ import "JuceKit/JuceProcessor.h";
 import std;
 
 /*
-    Visuals defines the data CustomLookAndFeel draws from. For example, NodeVisual carries the
-    shape, colour and highlights of one node, and ButtonState says whether a button is hovered,
-    held down or selected. The drawing code reads neither the application's document nor a
-    control, so different editors share it and a control's folder never has to be visible to the
-    theme.
+    Visuals defines the drawing instructions that KitUI components pass to the look-and-feel. A
+    graph editor can describe a node's shape, colour and highlights without explaining what the node
+    means in its document. That lets different applications share the same renderer.
 */
 
 export namespace KitUI

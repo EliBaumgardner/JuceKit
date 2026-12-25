@@ -6,9 +6,9 @@ import std;
 import :Edit;
 
 /*
-    CanvasTree reads and edits a document's saved nodes and arrows. The document stores nodes in a
-    tree, but its arrows can lead back to an earlier node. reach remembers each node it has
-    already followed. Even a path from A to B and back to A then ends after visiting both nodes.
+    CanvasTree reads and edits the nodes and arrows a graph document stores in a JUCE ValueTree. The
+    arrows can form loops even though the storage is a tree. When following connections, it
+    remembers which nodes it has reached so a path back to its starting point terminates.
 */
 
 export namespace JuceKit

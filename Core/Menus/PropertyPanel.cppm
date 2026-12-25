@@ -8,10 +8,9 @@ import :Theme;
 import :ValueEditor;
 
 /*
-    PropertyPanel arranges settings in rows with a label beside each control. Labels share a
-    column so the fields line up. When the panel calculates the width from the longest label, it
-    needs the font that will draw the text. Attach the panel to a window with CustomLookAndFeel
-    before asking it to measure the rows.
+    PropertyPanel lays out a set of labelled controls in two columns. It can measure the longest
+    caption to align the fields. That measurement needs the window's font, so the panel must have
+    its look-and-feel before it calculates the label width.
 */
 
 export namespace KitUI

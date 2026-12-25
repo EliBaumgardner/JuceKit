@@ -9,10 +9,10 @@ import :TreeWatcher;
 import :UnsavedChanges;
 
 /*
-    PatchFiles records where the plugin will save its current patch. Opening a song can load two
-    copies of the plugin that both remember the same file. If one copy has already claimed that
-    path, restore gives the other an unused untitled name so their next saves cannot overwrite one
-    another.
+    PatchFiles manages the file a plugin instance will write on its next save. Restoring two
+    instances from a song can give both the same path. Even when the application allows users to
+    share files deliberately, restore gives the second instance an unused untitled name to prevent
+    an accidental overwrite.
 */
 
 export namespace JuceKit

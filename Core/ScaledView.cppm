@@ -4,10 +4,9 @@ import "JuceKit/JuceInterface.h";
 import std;
 
 /*
-    ScaledView enlarges or reduces a window's contents together so each control can keep its
-    normal layout coordinates. zoomFits checks the smallest permitted size after scaling and adds
-    the space taken by the window frame. Ignoring that frame could leave part of the window off
-    screen.
+    ScaledView applies the user's interface zoom to a whole component, letting its children keep
+    their normal layout coordinates. When checking whether a zoom level fits the screen, it allows
+    room for the window frame as well as the scaled contents.
 */
 
 export namespace KitUI

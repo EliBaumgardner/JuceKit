@@ -27,8 +27,7 @@ import std;
 #endif
 
 /*
-    System.h gathers operating system functions that JuceKit calls directly. For example,
-    PtySession needs them to start a program and give it a terminal connection. Keeping them in a
-    separate header lets components that only use JUCE avoid importing those platform-specific
-    declarations.
+    System.h makes operating system services available to the parts of JuceKit that need them. The
+    terminal can use native calls to launch a program and communicate with it while ordinary JUCE
+    components stay independent of those platform headers.
 */

@@ -16,7 +16,7 @@ import std;
 #endif
 
 /*
-    JuceProcessor.h collects the JUCE audio, graphics and data headers used by the processor. The
-    build compiles the header once for other files to import. This form of import also makes
-    macros such as jassert available. An ordinary named C++ module cannot export those macros.
+    JuceProcessor.h supplies the JUCE audio, data and graphics types used by a processor without
+    importing window controls. The header unit also supplies JUCE macros. Place the import before
+    any platform check that uses them, or the compiler can silently skip the platform's code.
 */

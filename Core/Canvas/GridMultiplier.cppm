@@ -7,9 +7,9 @@ import :EditCanvas;
 import :TreeWatcher;
 
 /*
-    GridMultiplier changes the spacing of the grid and the places where a dragged node can snap
-    into alignment. It multiplies the original spacing by the saved setting, so returning to the
-    same setting restores the same grid. It limits invalid settings to prevent zero spacing.
+    GridMultiplier translates the saved grid setting into the distance between snap positions on the
+    canvas. Each change scales the original spacing, so doubling the grid and returning to the
+    previous setting restores the original alignment.
 */
 
 export namespace KitUI

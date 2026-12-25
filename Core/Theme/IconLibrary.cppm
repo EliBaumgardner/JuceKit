@@ -5,9 +5,9 @@ import std;
 import :Icon;
 
 /*
-    IconLibrary loads the shapes for shared icons from SVG files once. Buttons can choose an icon
-    before they belong to a window because those shapes do not depend on the window's colours.
-    CustomLookAndFeel supplies the colours when it draws the button.
+    IconLibrary gives KitUI controls a shared set of shapes loaded from the bundled SVG icons. A
+    button can choose its icon before joining a window because the look-and-feel supplies the
+    colours later, when it draws the button.
 */
 
 export namespace KitUI

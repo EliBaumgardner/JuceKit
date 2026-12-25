@@ -4,9 +4,9 @@ import "JuceKit/JuceInterface.h";
 import std;
 
 /*
-    ContextMenu shows a list of actions and settings in a popup. Some options keep the menu open
-    so the user can change several settings at once. Choosing one option can also turn another
-    off. The menu therefore checks all the visible selection marks again after the change.
+    ContextMenu presents commands and settings in a popup. A setting can change while the menu stays
+    open, letting the user adjust several options in one visit. The menu refreshes all the check
+    marks because choosing one option can clear another.
 */
 
 export namespace KitUI

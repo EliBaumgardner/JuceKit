@@ -4,9 +4,9 @@ import "JuceKit/JuceInterface.h";
 import std;
 
 /*
-    NodeGestures lets the user drag from a node to create a child connected by an arrow. Dropping
-    that child onto the starting node of another tree can connect the trees directly. finishDrag
-    removes the temporary child so it does not leave an extra node in the path.
+    NodeGestures handles dragging an existing node and growing a new branch from it. A new child
+    follows the pointer while the user drags. If the user joins the branch to another tree's root,
+    the temporary child gives way to a direct connection so no extra node remains in the path.
 */
 
 export namespace KitUI

@@ -6,10 +6,10 @@ import std;
 import :JobQueue;
 
 /*
-    LatestJob gives the editor the result of its most recent request to a JobQueue. When checking
-    a script, runAfterPause waits for a break in typing so the computer need not check every
-    keystroke. If an earlier check is still running, its result cannot replace the answer for the
-    newer text.
+    LatestJob delivers only the most recent request's result to a caller on the message thread. For
+    example, if the user chooses a second recording while the first is being analysed, the first
+    result cannot replace the new selection. For requests made while typing, the caller can also
+    delay starting work until typing pauses.
 */
 
 export namespace JuceKit

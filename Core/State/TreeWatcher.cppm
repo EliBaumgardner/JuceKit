@@ -3,10 +3,9 @@ export module JuceKit.Core:TreeWatcher;
 import "JuceKit/JuceProcessor.h";
 
 /*
-    TreeWatcher notifies a listener when values in a JUCE ValueTree change. Assigning a different
-    tree to the watched variable moves the listener to that tree. Declare the watcher after the
-    tree and the objects its listener uses. C++ destroys members in reverse order, so the watcher
-    disconnects the listener while those objects still exist.
+    TreeWatcher keeps a listener registered with a JUCE ValueTree for the lifetime of the watcher.
+    It follows the watched variable when that variable is assigned another tree. Declare it after
+    the tree and listener so it can disconnect them before either is destroyed.
 */
 
 export namespace JuceKit

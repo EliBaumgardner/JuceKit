@@ -7,9 +7,8 @@ namespace
 {
 
 /*
-    A ticked menu item that runs its action on a click and leaves the menu open. It fills its whole
-    menu row, as an ordinary item does, so it is drawn by the same look-and-feel call in the same
-    place, and after its action the menu window is redrawn so every live toggle shows its new tick.
+    LiveToggleItem lets the user change a setting without closing the popup menu. One choice can
+    change several settings, so it refreshes the whole menu to keep every check mark in sync.
 */
 class LiveToggleItem : public juce::PopupMenu::CustomComponent
 {

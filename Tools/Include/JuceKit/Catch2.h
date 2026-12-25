@@ -9,8 +9,7 @@ import std;
 #include <catch2/matchers/catch_matchers_floating_point.hpp>
 
 /*
-    Catch2.h makes the Catch2 test framework available through a single C++ import. The build
-    compiles the header as a unit because tests use macros such as TEST_CASE and REQUIRE.
-    Importing a named module that exported only the framework's declarations would leave those
-    macros unavailable.
+    Catch2.h makes the Catch2 test framework available to test files through a header unit. Tests
+    need its macros to register cases and check results. An ordinary named module cannot export
+    those macros.
 */

@@ -4,10 +4,9 @@ import "JuceKit/JuceInterface.h";
 import std;
 
 /*
-    ValueSlider turns a click or drag into a number in the control's range. A pointer can land
-    between permitted values. For a control limited to whole numbers, for example, the slider
-    rounds to a permitted number before it calls onValueChange. The listener reads the same value
-    the slider stored.
+    ValueSlider lets the user set a number by clicking or dragging along a scale. It rounds the
+    pointer position to an allowed step before reporting the change, keeping the displayed value and
+    the value received by the application in agreement.
 */
 
 export namespace KitUI

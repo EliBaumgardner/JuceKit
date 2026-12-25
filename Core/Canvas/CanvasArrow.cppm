@@ -9,10 +9,9 @@ import :ValueEditor;
 import :Visuals;
 
 /*
-    CanvasArrow represents one arrow between nodes or an arrow with a free end. A connected tip
-    follows its destination node. A free tip has no destination to follow, so getTip uses its
-    horizontal and vertical distances from the starting node. Moving that node preserves the
-    arrow's length and direction.
+    CanvasArrow displays a connection between two nodes or an arrow whose tip is still free.
+    Dragging the starting node leaves a connected tip at its destination, changing the arrow's
+    length or direction. A free tip moves with the starting node and preserves both.
 */
 
 export namespace KitUI

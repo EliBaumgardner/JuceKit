@@ -4,10 +4,9 @@ import "JuceKit/JuceInterface.h";
 import std;
 
 /*
-    NodeManager owns the components that show the nodes in a document. It finds each component by
-    the saved node ID, so a change still reaches the right node after other nodes move or
-    disappear. A panel listening for selection changes must stop listening before it closes
-    because the canvas can outlive the panel.
+    NodeManager owns the component for each node on the canvas and finds it by the node's document
+    ID. When undo brings back a deleted node, arrows may already point to that ID. The manager
+    reconnects those incoming arrows as well as the restored node's own outgoing arrows.
 */
 
 export namespace KitUI

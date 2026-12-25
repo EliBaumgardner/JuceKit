@@ -8,10 +8,9 @@ import :IconButton;
 import :ValueEditor;
 
 /*
-    ItemSelector shows the current choice and offers alternatives in a menu. When the user chooses
-    an item, it runs that item's action and reports its ID. Calling setSelectedItem changes only
-    what the control displays, so restoring a saved choice cannot accidentally run the action
-    again.
+    ItemSelector displays the current choice and lets the user pick another from a menu. A user
+    choice can run an action. Restoring the displayed selection from a document leaves that action
+    alone, so reopening a file need not repeat an edit.
 */
 
 export namespace KitUI

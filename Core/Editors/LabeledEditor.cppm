@@ -7,9 +7,9 @@ import :CaptionLabel;
 import :ValueEditor;
 
 /*
-    LabeledEditor places a caption beside a field for editing a value. It passes the document's
-    undo manager to the field so the user can undo a change here in the same sequence as edits
-    made elsewhere in the document.
+    LabeledEditor pairs a value field with a caption explaining what the user is changing. The
+    caller supplies the undo manager, so edits in the field can share a history with changes made
+    elsewhere in the document.
 */
 
 export namespace KitUI

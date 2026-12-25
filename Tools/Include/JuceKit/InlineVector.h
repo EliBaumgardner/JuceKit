@@ -3,10 +3,10 @@
 import std;
 
 /*
-    InlineVector is a list with space for a fixed maximum number of elements inside the object
-    itself. Adding an item does not require a new memory allocation for the list. When the list
-    fills, push returns false and keeps the existing items so the caller can decide how to handle
-    the missing one.
+    InlineVector keeps a bounded list in storage reserved inside the object. Appending never grows
+    that storage and fails when the list fills. Clearing the list makes its slots available for
+    reuse without destroying their contents, so the caller cannot rely on a clear to release
+    resources held by an element.
 */
 
 namespace JuceKit

@@ -4,9 +4,9 @@ import "JuceKit/JuceInterface.h";
 import std;
 
 /*
-    CustomTextCaret draws the vertical line that marks where the next character will appear. It
-    uses the requested width and reads the text field's current caret colour when painting, so
-    changing the theme does not require a new cursor for every field.
+    CustomTextCaret marks where the next character will appear in a text field. It takes its colour
+    from the field each time it draws, so an open editor follows a theme change without replacing
+    the caret.
 */
 
 export namespace KitUI

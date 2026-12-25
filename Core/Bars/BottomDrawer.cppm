@@ -6,10 +6,9 @@ import std;
 import :PanelResizer;
 
 /*
-    BottomDrawer shows a row of tabs along the bottom of a window. Clicking a tab opens its panel
-    above the row. Clicking it again hides the panel. The window keeps the panel alive while
-    hidden so returning to a console, for example, preserves its previous messages. heightFor
-    tells the window how much space to leave for the drawer.
+    BottomDrawer lets several panels share the space above a strip of tabs at the bottom of a
+    window. Choosing the open tab again collapses the drawer. The caller owns the panels and keeps
+    them alive while hidden, so returning to a console can reveal the same output.
 */
 
 export namespace KitUI

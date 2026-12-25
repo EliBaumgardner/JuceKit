@@ -6,9 +6,9 @@ import std;
 import :PanZoom;
 
 /*
-    DynamicPort scrolls and zooms the components inside a view. A background grid drawn by the
-    surrounding view would stay still as the nodes moved. onTransformChanged supplies the new
-    position and scale so the grid can move with the nodes.
+    DynamicPort lets the user pan and zoom the child components of a view. The view itself stays in
+    place, so a grid painted directly on it would stand still as the nodes moved. DynamicPort
+    reports the new scale and position so the view can draw its grid in step with the nodes.
 */
 
 export namespace KitUI

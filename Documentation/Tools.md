@@ -1,10 +1,10 @@
 # JuceKit Tools
 
-The tools build C++ code that is written as named modules.
+JuceKit teaches CMake how to build a project organised into named C++ modules. You list each module's folder and dependencies in `JuceKit.json`. JuceKit finds the source files in those folders and builds a library for each module. The application links the libraries it needs.
 
-A named module is C++20's replacement for header files. A file starts with `export module Name;` and declares what it offers; another file uses it with `import Name;` in place of `#include`. CMake can build modules, but normally you must list every module and every one of its files in `CMakeLists.txt`. With these tools you write each module's folder once, in a file called `JuceKit.json`, and any file you add to that folder is built without touching CMake.
+For example, an application can import a word counter from a separate library. The library declares which functions other modules can use. The application imports the library by name and calls the counter. The [test project](../Tools/Tests/Project) exercises both the import and the final link.
 
-The tools need nothing of `JuceKit.Core`: a project that never names that module builds with them alone, without JUCE. The module is itself built with them, inside a project that lists it in `JuceKit.json`.
+The build tools work without JUCE. If you use `JuceKit.Core`, the same tools build it with your plugin’s settings.
 
 ## What you need
 

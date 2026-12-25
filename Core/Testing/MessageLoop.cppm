@@ -4,10 +4,10 @@ import "JuceKit/JuceProcessor.h";
 import std;
 
 /*
-    MessageLoop::pumpUntil lets a test wait for a condition without preventing JUCE timers from
-    running on the same thread. It calls pending timers between short waits. On macOS those waits
-    also run the native event loop. Other platforms sleep between timer checks, so a test there
-    cannot rely on this helper to deliver ordinary window messages.
+    MessageLoop lets a test wait for a result that depends on JUCE timers running on the same
+    thread. It services pending timers until the condition holds or time runs out. On macOS it also
+    runs the native event loop. Elsewhere, ordinary window messages may still be waiting when the
+    test resumes.
 */
 
 export namespace JuceKit::MessageLoop

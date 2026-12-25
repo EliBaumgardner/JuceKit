@@ -6,10 +6,9 @@ import std;
 import :IconButton;
 
 /*
-    Dialog asks the user to choose an action without leaving the current window. Return accepts
-    the first choice. Escape and the close button leave every action untouched. This distinction
-    matters for a confirmation such as deleting a file, where closing the question must leave the
-    file in place.
+    Dialog presents a question or notice over the current window. Return chooses the first button.
+    Escape and the close button dismiss the dialog without running a choice, so closing a request to
+    discard changes leaves the document intact.
 */
 
 export namespace KitUI

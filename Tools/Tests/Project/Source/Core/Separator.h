@@ -1,9 +1,9 @@
 #pragma once
 
 /*
-    SMOKE_SEPARATOR defines the space that the build test uses to separate words. countWords
-    obtains the macro by importing this header. Writing a literal space inside the function would
-    give the same count without testing whether the compiler made the macro available.
+    Separator.h supplies the word separator for JuceKit's module build test. Counting words depends
+    on a macro imported from this header unit, so the test fails to compile if the build exposes
+    declarations but loses macros.
 */
 
 #define SMOKE_SEPARATOR ' '

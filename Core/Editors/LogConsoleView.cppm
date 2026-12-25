@@ -4,9 +4,9 @@ import "JuceKit/JuceInterface.h";
 import std;
 
 /*
-    LogConsoleView shows a scrolling list of messages. At the bottom of the list, each new message
-    scrolls into view. Scrolling back stops this movement so later output does not pull an earlier
-    line away while the user is reading it. The oldest entries are discarded when the list fills.
+    LogConsoleView keeps a scrollable history of messages and follows new output while the reader is
+    at the bottom. Scrolling back pauses that movement so incoming messages do not pull the reader
+    away from an earlier line. When the history fills, the oldest messages drop out.
 */
 
 export namespace KitUI

@@ -4,11 +4,10 @@ import "JuceKit/JuceProcessor.h";
 import std;
 
 /*
-    StateCopy keeps a complete copy of the document for a music application that asks the plugin
-    to save from another thread. Reading the editable document directly could capture part of a
-    change. copyForOtherThread waits briefly for the editor thread to refresh the copy. If that
-    takes too long, the application gets the previous complete version and may miss the latest
-    edit.
+    StateCopy keeps a complete document ready for a host that requests a save from outside the
+    message thread. Only the message thread builds the copy from editable state. If edits are
+    pending, the saving thread requests a refresh and waits briefly. If the refresh takes too long,
+    the host can receive the previous version and miss the latest edit.
 */
 
 export namespace JuceKit

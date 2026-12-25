@@ -4,10 +4,11 @@ import "JuceKit/JuceProcessor.h";
 import std;
 
 /*
-    SnapshotPublisher hands the audio thread a complete version of the plugin's data, called a
-    snapshot. A newer version can arrive while playback is reading the previous one. The audio
-    thread holds a BlockScope throughout that read, letting the message thread release the old
-    version only when it is no longer in use. Do not change data after publishing it.
+    SnapshotPublisher lets the audio thread read one complete version of a data set for an entire
+    block. The message thread assigns each new version a generation number so playback can recognise
+    a replacement. If a block is still reading the old version, the publisher holds it until the
+    block ends and releases it on the message thread. Keep published data unchanged and use its
+    audio pointer only within the block.
 */
 
 export namespace JuceKit

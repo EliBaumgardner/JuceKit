@@ -6,9 +6,9 @@ import std;
 import :FileLabel;
 
 /*
-    LabelPanel displays a list of file names that can be reordered by dragging. A row number can
-    refer to another file after a move. onLabelsReordered supplies the file IDs in their new order
-    so the application can update its list without losing track of which file moved.
+    LabelPanel lets the user select, remove and reorder files in a vertical list. When a drag
+    changes the order, it reports the sequence of file IDs. The application can then tell which file
+    moved even though several row numbers changed.
 */
 
 export namespace KitUI

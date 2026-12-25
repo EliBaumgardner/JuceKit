@@ -4,9 +4,9 @@ import "JuceKit/JuceInterface.h";
 import std;
 
 /*
-    ArrowAnimation tracks an arrow as its tip moves into place on a node. The ruler showing the
-    arrow's length may still be fading when the tip arrives. advance tells the canvas to keep
-    updating the display until the movement, fading and any extra animation have all finished.
+    ArrowAnimation controls how an arrow snaps into place and how its highlights fade. The tip can
+    settle before the length ruler disappears. The arrow keeps requesting frames until the motion,
+    the fades and any animation added by the application have all finished.
 */
 
 export namespace KitUI

@@ -2,9 +2,11 @@
 
 # JuceKit
 
-**Plugin parts, build tools and a plugin launcher for JUCE developers.**
+**Shared controls and processor services for JUCE plugins**
 
-[JUCE](https://juce.com) is a C++ framework for writing audio plugins and desktop apps. JuceKit adds three things to it: a module of ready-made parts for plugins, CMake tools for projects written as C++20 modules, and a terminal command that builds your plugin and opens it in Ableton Live. The module needs the CMake tools. The tools and the command each work alone.
+[JuceKit.Core](Documentation/Modules.md) lets a plugin keep playing, loading files and managing edits while its window is closed. Its KitUI components give the user controls for that same work when the window opens.
+
+The [CMake tools](Documentation/Tools.md) build the module and can also build unrelated C++ projects. [JuceLoader](Launcher/README.md) is a separate macOS command for trying a plugin in Ableton Live or as a standalone app.
 
 [![tools](https://github.com/EliBaumgardner/JuceKit/actions/workflows/tools.yml/badge.svg)](https://github.com/EliBaumgardner/JuceKit/actions/workflows/tools.yml)
 
@@ -16,17 +18,18 @@
 
 ## What it is
 
-### JuceKit.Core: parts for plugins
+### JuceKit.Core
 
-`JuceKit.Core` is one C++20 module with two namespaces. `KitUI` is for the window, and `JuceKit` is for the processor, which works without a window.
+A patch can outlive the window that opened it. The module separates the work by lifetime.
 
-**`KitUI`** is a library of components to build a plugin's or app's window from: buttons, bars, menus, dialogs, value editors, a code editor, a terminal, a piano keyboard, and a canvas of nodes joined by arrows. They all share one visual style, with fonts and icons included, so an interface built from them looks consistent without drawing each control yourself.
+- **KitUI** supplies the controls that ask a user to save, choose a file or edit a value. The same theme draws the controls, menus and editable graph.
+- **JuceKit** keeps track of the patch file and unsaved changes. The application supplies the file format and its own playback data. Shared queues and snapshots let the processor use those data without waiting for the window.
 
-**`JuceKit`** holds the parts most plugins write again: queues and snapshots that pass data to and from the audio thread without locks, background jobs that report only the newest result, patch files with a recent list and an unsaved-changes flag, saving the state from any thread, undoable edits, and a local test port for checking a plugin inside a host.
+[KitUI and processor services](Documentation/KitUI.md) follows a graph edit and explains how to choose between a queued command, a playback snapshot and a saved document.
 
 ### The build tools: C++20 modules with CMake
 
-C++20 modules replace header files: one file declares what it offers with `export module`, and others use it with `import` instead of `#include`. CMake can build them, but normally you list every module file in `CMakeLists.txt`. With these tools you list each module's folder once, in a file called `JuceKit.json`. After that, a new file in one of those folders is built without editing CMake.
+JuceKit lets you describe each module by its folder in `JuceKit.json`. When you add a class, the build finds its declaration and implementation from their module names. Adding another class to an existing module requires no new entry in CMake.
 
 ### JuceLoader: build a plugin and open it in Ableton Live
 
@@ -105,7 +108,7 @@ cmake -S . -B cmake-build-debug -G Ninja
 cmake --build cmake-build-debug
 ```
 
-A project that uses `JuceKit.Core` builds the module's tests into its own test programs. JuceKit builds and runs them itself when it is given a Catch2 checkout, `-DJUCEKIT_CATCH2=<folder>`; [Testing JuceKit.Core](Documentation/Tools.md#testing-jucekitcore) has the commands.
+A project can include the module’s tests in its own test programs. JuceKit builds and runs them itself when it is given a Catch2 checkout, `-DJUCEKIT_CATCH2=<folder>`; [Testing JuceKit.Core](Documentation/Tools.md#testing-jucekitcore) has the commands.
 
 ### JuceLoader
 

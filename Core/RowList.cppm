@@ -6,9 +6,9 @@ import std;
 import :IconButton;
 
 /*
-    RowList draws the rows supplied by the surrounding view and reports the index of the row the
-    user clicked. The view chooses which row stays highlighted. A row can then perform an action,
-    such as opening a menu, without taking the selection away from the item being edited.
+    RowList displays a set of rows and tells the containing view which one the user clicked. The
+    view supplies the selection marks, so a click can open a menu without moving the selection away
+    from the item being edited.
 */
 
 export namespace KitUI

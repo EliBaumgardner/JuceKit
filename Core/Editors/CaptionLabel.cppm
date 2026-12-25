@@ -6,9 +6,9 @@ import std;
 import :Theme;
 
 /*
-    CaptionLabel shows a short label using the window's font and colours. A label can be
-    constructed before it belongs to a window. It updates its appearance when added to a parent
-    and when the theme changes, so a label created early still matches the other controls.
+    CaptionLabel identifies a control with text that follows the surrounding window's theme. A panel
+    can create the label before joining a window because the label picks up the window's font and
+    colours when it gains a parent.
 */
 
 export namespace KitUI

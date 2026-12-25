@@ -5,11 +5,10 @@ import "JuceKit/TrustedNonblocking.h";
 import std;
 
 /*
-    CommandFifo transfers commands in the order they were added. One thread writes and one reads.
-    When the reader falls behind, an audio callback cannot wait for space without risking a break
-    in playback. A full queue keeps the earlier commands and rejects the incoming one. push
-    returns false to the writer, and takeDroppedCount tells the reader how many it missed since
-    its last check.
+    CommandFifo carries ordered commands between one writer and one reader. When the reader falls
+    behind, a full queue rejects the new command and preserves earlier ones. The writer can detect
+    failure immediately and the reader can count missed commands, so an audio callback never has to
+    wait for space.
 */
 
 export namespace JuceKit

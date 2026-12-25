@@ -4,10 +4,9 @@ import "JuceKit/JuceInterface.h";
 import std;
 
 /*
-    ColourSelector opens a picker for choosing a colour or recalling a saved preset. It reports
-    the new colour through onColourPicked. The application decides where to store it because
-    changing a note's colour can be an undoable document edit while changing the theme is a
-    personal preference.
+    ColourSelector lets the user pick a colour or recall one from a palette of presets. It reports
+    the chosen colour to the application, which decides whether the change belongs to the current
+    document or to the user's interface preferences.
 */
 
 export namespace KitUI

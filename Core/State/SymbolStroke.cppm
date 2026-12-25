@@ -4,10 +4,9 @@ import "JuceKit/JuceProcessor.h";
 import std;
 
 /*
-    SymbolStroke is one line of a symbol the user drew: its path in a unit square and its width
-    as a share of that square. A plugin's document saves a symbol as a list of these, and the
-    theme scales them into whatever area the symbol is shown in, so the same saved symbol reads
-    the same at every size.
+    SymbolStroke represents one pen stroke in a hand-drawn symbol. Its path and width are relative
+    to a unit square, so the renderer can scale the same drawing to a small menu item or a larger
+    editing area without changing its proportions.
 */
 
 export namespace JuceKit

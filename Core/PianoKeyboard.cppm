@@ -6,10 +6,10 @@ import std;
 import :ValueFormat;
 
 /*
-    PianoKeyboard shows which notes are sounding, which key the user is editing and which keys
-    have assigned sounds. A note can play while the user edits a different key. Releasing it
-    therefore clears only the playback highlight, leaving the editing selection and the markers
-    for assigned sounds in place.
+    PianoKeyboard displays playable notes and reports which keys the user presses or drags across.
+    It shows sounding notes, assigned keys and the current editing selection independently.
+    Releasing a note clears its playback highlight while the assignment and selection remain
+    visible.
 */
 
 export namespace KitUI

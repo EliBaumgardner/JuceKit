@@ -4,9 +4,9 @@ import "JuceKit/JuceInterface.h";
 import std;
 
 /*
-    TabBar shows named tabs and reports which page the user wants to open or close. It sends the
-    page's tab ID because a position in the row can refer to a different page after tabs move. A
-    middle click requests the same close action as clicking the tab's close button.
+    TabBar lets the user switch between open pages and request that a page close. It identifies the
+    page by its tab ID, so closing an earlier tab does not change which page a later request refers
+    to.
 */
 
 export namespace KitUI

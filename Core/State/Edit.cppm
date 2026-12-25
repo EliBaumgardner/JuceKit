@@ -3,10 +3,9 @@ export module JuceKit.Core:Edit;
 import "JuceKit/JuceProcessor.h";
 
 /*
-    Edit tells the undo manager which changes the user should be able to reverse in one step. A
-    drag can start with Edit::begin and use Edit::join for the changes that follow. Starting a new
-    step at every mouse position would make undo retrace the drag pixel by pixel. Edit::untracked
-    makes changes such as loading a file without adding them to the undo history.
+    Edit tells a document change where it belongs in the undo history. A drag can start a new undo
+    step and subsequent moves can join it, so one undo reverses the whole drag. Loading a document
+    can bypass the history altogether.
 */
 
 export namespace JuceKit

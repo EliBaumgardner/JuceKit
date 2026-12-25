@@ -4,10 +4,9 @@ import "JuceKit/JuceProcessor.h";
 import std;
 
 /*
-    CanvasIdentifiers defines the names used to save node positions and connections. An arrow to
-    another node stores that node's ID so the arrow follows it when it moves. An arrow with a free
-    end instead stores the tip's position relative to its starting node. Existing documents depend
-    on the spelling of these names.
+    CanvasIdentifiers defines the field names shared by documents that store a graph of nodes and
+    arrows. A connected arrow names its destination by node ID. A free arrow stores its tip relative
+    to its starting node, so the tip can move with that node.
 */
 
 export namespace JuceKit

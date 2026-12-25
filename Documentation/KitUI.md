@@ -1,12 +1,12 @@
 # KitUI
 
-KitUI is a library of interface pieces for [JUCE](https://juce.com) apps and plugins: buttons, bars, menus, dialogs, value editors, a code editor, a terminal, a piano keyboard and a node canvas. They share one look, because one class, `CustomLookAndFeel`, draws all of them with KitUI's own fonts and icons. In JUCE, a look-and-feel is the object a component asks to paint it.
+KitUI gives a JUCE application windows, controls and an editable node graph. The application decides what an edit means. KitUI handles how the user makes it and how the result looks. For example, a canvas can recognise an arrow dropped on a node, but only the application knows whether those nodes may connect.
 
-KitUI is part of the module `JuceKit.Core`, which also holds the parts a processor uses, in namespace `JuceKit`. It needs JUCE, JuceKit's build tools and Clang 23 or later.
+The window components live in the `KitUI` namespace of `JuceKit.Core`. The same module provides [processor services](#what-the-processor-uses) in the `JuceKit` namespace. An application can load a patch and start playback with no window open.
 
 ## Add it to a project
 
-[A plugin with JuceKit.Core](../README.md#a-plugin-with-jucekitcore) in the README shows the lines `JuceKit.json` and `CMakeLists.txt` need. A file then takes every component with one import:
+[A plugin with JuceKit.Core](../README.md#a-plugin-with-jucekitcore) in the README shows the lines `JuceKit.json` and `CMakeLists.txt` need. Import the JUCE window declarations and the JuceKit module in files that use both.
 
 ```cpp
 import "JuceKit/JuceInterface.h";
@@ -16,22 +16,26 @@ import JuceKit.Core;
 - `jucekit_project` builds the module inside your project, with your plugin's JUCE settings, so there is nothing to compile or link by hand.
 - It also builds three small libraries once: `KitUIFonts` (the Geist fonts), `KitUIIcons` (the SVG icons) and `JuceKitVterm` ([libvterm](https://www.leonerd.org.uk/code/libvterm/), the terminal emulator the terminal component uses).
 
-## Rules for using it
+## Connecting controls to a window
 
-- Everything is in `namespace KitUI`. Write the full name at each use (`KitUI::Theme`), not `using namespace KitUI`.
-- Give your main window one `KitUI::CustomLookAndFeel`. Every component inside the window then draws with it, and `KitUI::CustomLookAndFeel::get(*this)` returns it from any component already placed in the window. A popup is a separate window, so it sets its own. A debug build stops in `get` when the component's look-and-feel is another class, which is what happens when it is asked before the component has a parent.
-- `SettingsMenu` saves the theme colour and the interface zoom under the names listed in `JuceKit::InterfaceIdentifiers`.
+Install a `KitUI::CustomLookAndFeel` on the main window before its children ask for a theme. JUCE looks up a component's parents to find the renderer. A control constructed before it has a parent can still use a shared icon, but it must wait to measure text with the window's fonts.
+
+Use a `ScaledView` around the content that should zoom together. Open a `PopupWindow` from a component inside that view. The popup has its own window and takes its interface settings from the originating view.
 
 ## What it holds
 
-Each `.cppm` file starts with a comment that describes the class in full.
+### Editing a value
+
+A `ValueEditor` handles interaction with a field. Its `ValueFormat` translates between the stored value and the text the user edits. For example, a duration can display a unit even when the user only types the number. Change the format to introduce a new representation. Change the editor to alter how a drag or keystroke affects the field.
+
+Bind the editor to a document property when changes made elsewhere should appear in the field. Supply the same undo manager as the rest of the document when a field edit belongs in that history.
 
 ### Theme (`Theme/`)
 
 | Class | What it does |
 |---|---|
 | `Theme` | the colours, sizes and fonts every component reads |
-| `CustomLookAndFeel` | draws every surface: buttons, menus, scrollbars, icons, and the canvas's nodes and arrows. It draws from records, so it names no component class. |
+| `CustomLookAndFeel` | applies the theme to controls and graph elements using descriptions supplied by the components |
 | `Visuals` | plain records of what to draw (a button's state, a slider's value, a node's colour and rings, an arrow's shape), which a component fills in and hands to the look-and-feel |
 | `FrostedGlass` | the blurred, tinted copy of what lies behind a bar or menu. The look-and-feel owns one, `frostedGlass`, and a surface calls its `draw`; it repaints only the tiles whose backdrop changed. |
 | `Icon`, `IconLibrary` | the icons as layered glyphs, built once from `Resources/Icons`; a button can name its icon before it has a parent |
@@ -58,9 +62,9 @@ Each `.cppm` file starts with a comment that describes the class in full.
 | `ContextMenu` | a right-click or drop-down menu of actions, ticked toggles, embedded components, separators and submenus; live toggles change without closing the menu |
 | `Dialog` | a modal prompt inside the window: a title, a message and a row of choices over a dimmed window; `showNotice` and `confirm` are the two usual ones in a single call |
 | `ItemSelector` | a drop-down that shows the chosen item and opens a menu of the others; the application gives its `button` a tooltip |
-| `ColourPicker` | picks a colour |
+| `ColourSelector` | lets the user choose a colour, store it as a preset or recall a saved colour |
 | `PropertyPanel` | a list of settings, each a caption with its control beside it, with dividers between them; a hidden row closes its space |
-| `SettingsMenu` | a menu of captioned rows that starts with the theme colour and the interface zoom; an application adds its own rows |
+| `SettingsMenu` | edits the theme colour and interface zoom, rejecting a zoom level that would put part of the smallest window off screen |
 | `MenuFieldRow` | a labelled number field inside a menu; scrolling steps its value |
 
 ### Editors (`Editors/`)
@@ -75,16 +79,21 @@ Each `.cppm` file starts with a comment that describes the class in full.
 
 ### Node canvas (`Canvas/`)
 
-A canvas of nodes joined by arrows, which the user draws and edits with the mouse.
+A graph edit travels from the pointer to the document and back to the display. Follow a drag of a connected arrowhead.
 
-- The application describes its data through `CanvasDocument`: the nodes, as a JUCE `ValueTree` (a tree of named values) laid out with the names in `JuceKit::CanvasIdentifiers`, and the edits the canvas may make to it.
-- `EditCanvas` shows the document. Its nodes and arrows are the application's own classes, derived from `CanvasNode` and `CanvasArrow`. `NodeManager` and `ArrowManager` own them, and `CanvasTreeListener` turns each change to the document into a redraw. The canvas knows nothing of hidden nodes: an application that hides some keeps that state in its own node class and shows or hides each arrow in `EditCanvas::prepareArrow`, which runs after an arrow is added and before it is first placed.
-- `CanvasController` receives every mouse event and routes it to `NodeGestures` (create, move and connect nodes), `ArrowGestures` (draw, move and remove arrows) or `BoxSelectionGestures` (select by dragging a box). `CanvasHitTester` finds what is under a point.
-- `DynamicPort` pans the canvas by dragging and scrolling and zooms it by pinching, from 0.1x to 5x; `PanZoom` holds that position and zoom. `GridMultiplier` follows the grid spacing setting. `FrameClock` and `ArrowAnimation` run the animations from one display-frame clock.
+1. `CanvasHitTester` finds the arrowhead under the pointer. `CanvasController` recognises that moving this end of the arrow means moving its destination node. A free tip would instead go to `ArrowGestures`, which can redirect the arrow without moving any node.
+2. `NodeGestures` works out the position and asks the application's `CanvasDocument` to move the node. The document owns the rules for changing the graph and supplies the undo history.
+3. `CanvasTreeListener` records the position change in the document's JUCE value tree. `EditCanvas` applies the change to the view. `NodeManager` finds the displayed node by ID and `ArrowManager` refreshes the arrows attached to it. Undo can follow this same route back to the screen.
+
+The application supplies the node and arrow components. It can also choose when to begin a rectangle selection using `BoxSelectionGestures`. The helper tests the centres of visible nodes when the user releases the mouse.
+
+Panning and zooming leave the saved positions alone. `PanZoom` calculates the view transform and `DynamicPort` applies it to child components. A grid painted on the canvas itself must use the same transform. `GridMultiplier` changes the underlying spacing at which nodes snap.
 
 ### Terminal (`Terminal/`)
 
-A terminal inside a component. `PtySession` runs a shell, `TerminalEmulator` turns its output into a screen of characters with libvterm, `TerminalSession` joins the two, and `TerminalView` draws the screen and sends it the keys typed.
+Keep the `TerminalSession` alive for as long as the program should run. A `TerminalView` can disappear when the user closes a panel and later display the same session.
+
+`PtySession` runs the program and reads its output. The session brings that output to the message thread in batches. `TerminalEmulator` interprets terminal commands such as moving the cursor back to replace a line. The view draws the resulting screen and forwards keystrokes to the program.
 
 ### Other components (`Core/`)
 
@@ -102,14 +111,26 @@ A terminal inside a component. `PtySession` runs a shell, `TerminalEmulator` tur
 
 ## What the processor uses
 
-These are in namespace `JuceKit` and need no window.
+These services live in the `JuceKit` namespace and work with the editor closed. Choose according to what must survive a change.
 
-| Folder | What it holds |
-|---|---|
-| `Realtime/` | `CommandFifo`, a queue between two threads, and `SnapshotPublisher`, which hands the audio thread data the message thread builds |
-| `Background/` | `JobQueue`, which does slow work on one background thread, and `LatestJob`, which reports only the newest result |
-| `State/` | `StateCopy`, for saving from a thread that may not read the live state; `Edit`, which says how a change is undone; `TreeWatcher`, a listener that removes itself; `CanvasTree`, which reads and changes the tree of nodes a canvas shows, with the names of that tree in `CanvasIdentifiers`; `InterfaceIdentifiers`, the keys the window's settings are saved under; `SymbolStroke`, one pen stroke of a saved drawing |
-| `Patches/` | `PatchFiles`, `RecentPatches`, `UnsavedChanges` and `PatchStore`, which the processor implements |
-| `Testing/` | `HostTestPort`, for checking the plugin inside a host, and `MessageLoop` and `TemporaryFolder` for tests |
+### A command, a snapshot or a saved document
 
-A processor should not use the components. The layer check keeps it off them: deny it `"KitUI::"` in `JuceKit.json`. Nothing a processor needs is in that namespace, and JuceKit's own layer rules hold these folders to the same line.
+- Use [CommandFifo](../Core/Realtime/CommandFifo.cppm) when the receiver must process individual events in order, such as requests to play successive sounds. A full queue rejects a new event. Decide what the sender should do if that event cannot be lost.
+- Use [SnapshotPublisher](../Core/Realtime/SnapshotPublisher.cppm) when an audio block needs a consistent version of a whole data set. Build the replacement on the message thread and leave its contents unchanged after publishing. A block already using the old version can finish before that version is released.
+- Use [StateCopy](../Core/State/StateCopy.cppm) when a host can ask another thread to save an editable document. The message thread prepares a copy. A saving thread may wait briefly for a refresh, so keep this path out of the audio callback.
+
+### Replacing a background request
+
+[JobQueue](../Core/Background/JobQueue.cppm) runs tasks one at a time. [LatestJob](../Core/Background/LatestJob.cppm) decides which result still matters. If a user selects a second folder during analysis, the first task may still be running. The caller can discard its interest in that task immediately. The worker can then stop early and only the current request can update the document.
+
+### Saving and undoing edits
+
+The application implements `PatchStore` to interpret its own file format. `PatchFiles` manages the destination, `RecentPatches` supplies the reopen menu and `UnsavedChanges` tells the controls when to prompt before switching files. A failed save must leave the current work available.
+
+`Edit` groups document changes into undo steps. `TreeWatcher` connects a listener to a value tree for a defined lifetime. `CanvasTree` reads and edits graph data using the names in `CanvasIdentifiers`. `InterfaceIdentifiers` names saved preferences and palette entries. `SymbolStroke` describes a pen stroke independently of the size at which it is drawn.
+
+### Testing
+
+Use `TemporaryFolder` to isolate files and `MessageLoop` to wait for work driven by JUCE timers. `HostTestPort` lets a local test inspect a running plugin and load state inside a host. See [Testing JuceKit.Core](Tools.md#testing-jucekitcore) for the test build.
+
+A processor can import the shared module while its layer rules in `JuceKit.json` deny `KitUI::`. JuceKit applies the same restriction to its own processor services.

@@ -6,9 +6,8 @@ import :LabeledEditor;
 import :Theme;
 
 /*
-    MenuFieldRow adds a labelled number field to a popup menu. The label leaves room on the left
-    for the check marks used by other menu items so their text lines up. Turning the mouse wheel
-    over the field changes the number one step at a time.
+    MenuFieldRow puts an editable number beside its label inside a popup menu. The user can type a
+    value or step through values with the mouse wheel while the other menu choices remain visible.
 */
 
 export namespace KitUI

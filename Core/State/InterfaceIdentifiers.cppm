@@ -4,9 +4,9 @@ import "JuceKit/JuceProcessor.h";
 import std;
 
 /*
-    InterfaceIdentifiers defines the names used to save the interface zoom, theme colour and
-    colour presets. A user can open the same preferences file after upgrading. Renaming the saved
-    field along with a C++ variable would make the earlier preference appear to be missing.
+    InterfaceIdentifiers defines the saved names for interface preferences and colour presets. A
+    plugin can keep zoom and theme colour on the user's computer while saving the palette with a
+    patch. Both kinds of storage depend on these names remaining stable across releases.
 */
 
 export namespace JuceKit

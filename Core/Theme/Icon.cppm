@@ -4,10 +4,9 @@ import "JuceKit/JuceProcessor.h";
 import std;
 
 /*
-    Icon describes a button picture as a set of shapes drawn in order. Selecting a button can
-    change what the next click will do. For example, a play button can show the pause symbol while
-    music plays. selectedLayers supplies the replacement shapes when changing colour alone would
-    not explain the new action.
+    Icon describes a button's picture as a sequence of shapes and how to paint each one. A selected
+    button can substitute a second picture when its action changes, such as a play button that now
+    offers pause.
 */
 
 export namespace KitUI

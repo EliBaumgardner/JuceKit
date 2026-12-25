@@ -4,9 +4,9 @@ import "JuceKit/JuceInterface.h";
 import std;
 
 /*
-    Theme supplies the fonts, colours and dimensions that KitUI controls use for layout and
-    drawing. A label measured with one font can lose the end of its text when drawn in another.
-    Using the same font for both operations lets the control reserve enough space.
+    Theme supplies the colours, fonts and dimensions that give KitUI components a consistent
+    appearance. Layout and painting use the same measurements, so a label can reserve space using
+    the font that will draw its text.
 */
 
 export namespace KitUI

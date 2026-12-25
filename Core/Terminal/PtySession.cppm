@@ -3,12 +3,10 @@ export module JuceKit.Core:PtySession;
 import std;
 
 /*
-    PtySession gives a running program a connection that behaves like a terminal window. The
-    program can read keystrokes and respond to window size changes. If the output buffer fills,
-    reading pauses until takeOutput makes room. Dropping part of a cursor movement command could
-    put later text in the wrong place.
-
-    Output and exit callbacks run on the reader thread. Hand window updates to the message thread.
+    PtySession runs a program through a pseudo-terminal so it can read keystrokes and respond to
+    changes in window size as it would in a terminal window. Its reader thread pauses when the
+    output buffer fills, preserving partial terminal commands. Output and exit notifications run on
+    that thread, so window updates belong on the message thread.
 */
 
 export namespace KitUI

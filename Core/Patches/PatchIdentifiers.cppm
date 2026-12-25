@@ -3,9 +3,9 @@ export module JuceKit.Core:PatchIdentifiers;
 import "JuceKit/JuceProcessor.h";
 
 /*
-    PatchIdentifiers defines the names of the saved fields that link the current plugin settings
-    to a file. PatchName is the short name shown in the window. PatchFile stores the full path
-    because the name alone does not say which folder contains the file.
+    PatchIdentifiers defines how a saved plugin state identifies its patch. The display name labels
+    the patch in the window. The full path distinguishes files with the same name in different
+    folders.
 */
 
 export namespace JuceKit

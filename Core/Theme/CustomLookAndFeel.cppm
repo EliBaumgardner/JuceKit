@@ -10,12 +10,10 @@ import :Theme;
 import :Visuals;
 
 /*
-    CustomLookAndFeel draws KitUI controls and graph components using one theme. A control hands
-    it a record of what to draw, such as a button's state or a node's shape and colours, so the
-    drawing code reads neither a control nor the application's document. Set one as the
-    window's look-and-feel before any child calls get. That function treats the look-and-feel
-    JUCE gives the component as a CustomLookAndFeel, and a debug build stops there when a
-    component asks before any ancestor has one.
+    CustomLookAndFeel gives KitUI controls and graph elements a consistent appearance. Components
+    describe what to draw, such as a node's shape and selection, and the renderer applies the
+    window's theme. Install it on the window before child components ask for it, since an unattached
+    child can inherit JUCE's default renderer instead.
 */
 
 export namespace KitUI

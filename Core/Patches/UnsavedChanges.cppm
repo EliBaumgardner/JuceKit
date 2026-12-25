@@ -4,11 +4,9 @@ import "JuceKit/JuceProcessor.h";
 import std;
 
 /*
-    UnsavedChanges tracks whether the plugin has edits to save. A document can also record which
-    item the user selected. Adding that property to ignoredProperties prevents a change of
-    selection from prompting the user to save. The music application already tracks automated
-    controls, so repeated changes to those controls need no extra notice once the plugin has
-    unsaved edits.
+    UnsavedChanges tracks whether edits to a document need saving. The application can exclude
+    properties that record temporary choices, such as which item is selected. Those changes alone
+    then leave the Save button and the prompt to save untouched.
 */
 
 export namespace JuceKit

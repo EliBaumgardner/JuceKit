@@ -4,8 +4,8 @@ import "JuceKit/JuceInterface.h";
 import std;
 
 /*
-    PathBar displays a file or folder path one name at a time, from left to right. It draws the
-    final name more prominently so the current location stands out from the folders containing it.
+    PathBar shows where the current file or folder sits in a hierarchy. It emphasises the last name
+    in the path so the reader can distinguish the current location from its parent folders.
 */
 
 export namespace KitUI

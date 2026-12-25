@@ -6,9 +6,9 @@ import std;
 import :ButtonPane;
 
 /*
-    UndoRedoPane lets the user undo or repeat an edit. A keyboard shortcut can change the history
-    without a button click. The pane listens to the document's undo manager so each button becomes
-    unavailable when there is nothing left to undo or redo.
+    UndoRedoPane gives the user two buttons for stepping backwards and forwards through an edit
+    history. It follows the supplied undo manager, so a keyboard shortcut that undoes the last edit
+    also changes which buttons are available.
 */
 
 export namespace KitUI

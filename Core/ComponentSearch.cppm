@@ -4,10 +4,9 @@ import "JuceKit/JuceInterface.h";
 import std;
 
 /*
-    findComponent searches a window or panel and its children for a control of the requested type.
-    Tests can interact with a nested button without adding a public method just to retrieve it.
-    When several buttons share a type, a condition can identify the intended one. No match returns
-    nullptr.
+    The findComponent search locates a control inside a nested JUCE view by type and, when needed,
+    by a condition that distinguishes it from similar controls. Tests can reach a button through its
+    window without requiring each intermediate panel to expose it.
 */
 
 export namespace KitUI

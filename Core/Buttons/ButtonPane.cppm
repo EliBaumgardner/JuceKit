@@ -6,10 +6,9 @@ import std;
 import :IconButton;
 
 /*
-    ButtonPane groups buttons in a row or grid. Its Selection setting determines what stays
-    highlighted after a click. Momentary runs an action without selecting a button. Exclusive
-    keeps one choice selected. ExclusiveOrNone also lets the user clear that choice by clicking it
-    again. The pane manages selection so individual buttons do not need to track their neighbours.
+    ButtonPane arranges buttons in a row or grid and decides whether a click runs a command or
+    selects a tool. A group can require one active tool or allow an empty selection. In the latter
+    case, clicking the selected button clears it without running its action again.
 */
 
 export namespace KitUI

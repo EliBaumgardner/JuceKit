@@ -7,10 +7,9 @@ import :Theme;
 import :ValueFormat;
 
 /*
-    ValueEditor edits a property in a JUCE ValueTree, the tree of named values that holds the
-    document. bindEditor keeps the field connected to the property so undo and edits made
-    elsewhere appear in the field. ValueFormat controls how the value appears and which text the
-    user can enter.
+    ValueEditor lets the user change a value in place. Its format determines how to display and
+    interpret the text. When the field is bound to a document property, undo and edits made
+    elsewhere also update the field.
 */
 
 export namespace KitUI

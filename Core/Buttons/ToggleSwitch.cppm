@@ -4,9 +4,8 @@ import "JuceKit/JuceInterface.h";
 import std;
 
 /*
-    ToggleSwitch controls a setting with two states, on and off. A click updates isOn and calls
-    onToggle with the new value. Save that value directly. Inverting it a second time would leave
-    the setting and the switch showing opposite states.
+    ToggleSwitch lets the user turn a setting on or off. It changes the displayed state before
+    reporting the new value, so the application can store that value directly.
 */
 
 export namespace KitUI

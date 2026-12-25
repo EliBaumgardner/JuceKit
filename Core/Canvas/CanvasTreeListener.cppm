@@ -4,10 +4,9 @@ import "JuceKit/JuceInterface.h";
 import std;
 
 /*
-    CanvasTreeListener watches the saved graph for changes. A node can move because the user
-    dragged it or because the user undid an earlier move. Both change the document, so one
-    listener can handle both. It records what changed for EditCanvas::handleAsyncUpdate to apply
-    to the display.
+    CanvasTreeListener records which parts of the displayed graph need updating when the underlying
+    document changes. It collects changes for EditCanvas to apply together. A move made by undo
+    follows the same path to the screen as a move made with the mouse.
 */
 
 export namespace KitUI

@@ -6,9 +6,9 @@ import std;
 import :Theme;
 
 /*
-    PanelResizer lets the user drag a panel edge to change its width or height. When the window
-    shrinks, shownSize gives the size that fits. The control remembers the size chosen by the user
-    separately, so expanding the window can restore the panel to its previous size.
+    PanelResizer turns a drag on a panel edge into a width or height within the limits set by the
+    surrounding view. The view can temporarily show less than the chosen size when space is tight
+    and restore that size when the window grows.
 */
 
 export namespace KitUI

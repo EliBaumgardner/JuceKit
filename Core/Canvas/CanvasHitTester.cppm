@@ -4,10 +4,9 @@ import "JuceKit/JuceProcessor.h";
 import std;
 
 /*
-    CanvasHitTester finds the visible node or arrow closest to a point on the canvas. At a
-    crossing, the tip of one arrow can sit beside the line of another. A search such as
-    arrowHeadNear considers only tips so dragging a tip cannot accidentally select the nearby
-    line. No match within the requested distance returns nullptr.
+    CanvasHitTester finds the part of a graph the pointer is close enough to act on. A gesture can
+    target a node, an arrow's line, its label or its tip. At a crossing, a search restricted to tips
+    can still find the intended handle even when a different arrow's line is closer.
 */
 
 export namespace KitUI

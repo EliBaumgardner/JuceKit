@@ -4,10 +4,9 @@ import "JuceKit/JuceInterface.h";
 import std;
 
 /*
-    BoxSelectionGestures selects nodes inside a rectangle the user draws by dragging. On release,
-    it tests whether each visible node's centre lies inside. A larger outline can overlap the
-    rectangle without moving the centre, so changing how large a node looks does not change which
-    rectangle selects it.
+    BoxSelectionGestures replaces the current node selection with the visible nodes whose centres
+    fall inside a rectangle the user drags. A rectangle that clips the edge of a large node leaves
+    it unselected, so making the node look larger does not make it easier to select by accident.
 */
 
 export namespace KitUI

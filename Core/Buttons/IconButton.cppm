@@ -8,9 +8,9 @@ import :Theme;
 import :Visuals;
 
 /*
-    IconButton displays an icon or text and calls onClick when activated. Its state
-    distinguishes holding down the mouse button from selecting a tool. The press ends when the
-    user releases the mouse. The selection can stay visible until another tool is chosen.
+    IconButton displays a command or tool as an icon or text. A command such as Save needs feedback
+    only while the user presses it. A tool such as a brush can stay selected after release, so the
+    button tracks selection separately from the press.
 */
 
 export namespace KitUI

@@ -6,9 +6,9 @@ import std;
 import :PopupWindow;
 
 /*
-    OwnedWindows keeps a popup in front of the window that opened it. On macOS it asks the window
-    system to attach the popup as a child of that window. Closing or replacing the popup removes
-    the attachment so the original window no longer controls the old popup.
+    OwnedWindows keeps a popup in front of the particular window that opened it. On macOS it
+    attaches the popup as a child window and releases that relationship when the popup is replaced
+    or closed.
 */
 
 export namespace KitUI

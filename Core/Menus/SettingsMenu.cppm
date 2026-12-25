@@ -8,10 +8,9 @@ import :PropertyPanel;
 import :ValueEditor;
 
 /*
-    SettingsMenu lets the user choose the interface colour and zoom. A large zoom could push
-    controls off the edge of the screen even with the window at its smallest size. zoomFits checks
-    that size before the menu saves the setting. If the window would not fit, the field shows the
-    previous zoom again.
+    SettingsMenu lets the user change the interface colour and zoom. Before saving a zoom level it
+    checks whether the smallest permitted window would still fit on screen. If the window would be
+    too large, the field returns to the previous zoom.
 */
 
 export namespace KitUI

@@ -3,9 +3,9 @@ export module JuceKit.Core:RecentPatches;
 import "JuceKit/JuceProcessor.h";
 
 /*
-    RecentPatches keeps the list of recently opened or saved patch files. Saving a file again
-    moves it to the front and removes the earlier entry, so one frequently saved file cannot fill
-    the menu. The list omits files that have since been moved or deleted.
+    RecentPatches maintains the list of files the user can reopen from the patch menu. Opening or
+    saving a patch again moves its single entry to the front. Files that are no longer at their
+    recorded paths drop out of the menu.
 */
 
 export namespace JuceKit

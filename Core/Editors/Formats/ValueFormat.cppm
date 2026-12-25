@@ -4,10 +4,9 @@ import "JuceKit/JuceInterface.h";
 import std;
 
 /*
-    ValueFormat converts stored values to text and reads back what the user types. TextPurpose
-    distinguishes text shown on screen from text being edited. For example, a duration can display
-    as 250 ms but open for editing as 250, so the user can replace the number without typing the
-    unit.
+    ValueFormat defines how an editor translates between stored values and the text a user sees and
+    types. A duration can read as 250 ms on screen but open for editing as 250. The format
+    determines which input is valid and how to convert the result back to the document's units.
 */
 
 export namespace KitUI

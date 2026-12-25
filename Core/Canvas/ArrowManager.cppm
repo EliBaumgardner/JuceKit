@@ -4,9 +4,9 @@ import "JuceKit/JuceInterface.h";
 import std;
 
 /*
-    ArrowManager creates and removes arrows on EditCanvas. A node can have arrows pointing to it
-    as well as arrows starting from it. Tracking both sets lets refreshFor move all the affected
-    ends when the user drags a node, without checking every arrow on the canvas.
+    ArrowManager owns the arrows shown on a graph canvas and keeps their ends attached as nodes
+    move. It uses the incoming and outgoing arrows recorded on each node to refresh both ends of a
+    path through that node without scanning the whole graph.
 */
 
 export namespace KitUI

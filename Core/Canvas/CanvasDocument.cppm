@@ -4,10 +4,10 @@ import "JuceKit/JuceInterface.h";
 import std;
 
 /*
-    CanvasDocument defines how the canvas can edit an application's graph. The application decides
-    which nodes can have children and which pairs an arrow may connect. The canvas asks the
-    document to make the changes so a shared drag gesture can follow different rules in different
-    editors. The document also supplies the undo manager that groups the drag into one edit.
+    CanvasDocument is the interface through which a graph editor applies canvas gestures to its own
+    document. The application decides where a branch may start and which nodes may connect. This
+    lets editors share the mechanics of dragging an arrow while enforcing different rules for the
+    graph it creates.
 */
 
 export namespace KitUI

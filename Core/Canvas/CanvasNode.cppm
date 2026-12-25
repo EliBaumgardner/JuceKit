@@ -7,10 +7,9 @@ import :FrameClock;
 import :ValueEditor;
 
 /*
-    CanvasNode is the on-screen component for one node in a document. It tracks arrows entering
-    and leaving the node so a move can reposition both sets without searching the entire graph. A
-    subclass describes the node's outline so arrows can stop at its edge even when the node is not
-    circular.
+    CanvasNode presents one document node as an interactive component on the graph. It describes the
+    node's visible boundary to the arrows that meet it, so an arrow can stop at the edge of a square
+    or circle even when both shapes occupy the same component bounds.
 */
 
 export namespace KitUI

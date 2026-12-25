@@ -7,10 +7,10 @@ import :PtySession;
 import :TerminalEmulator;
 
 /*
-    TerminalSession owns a running program and the text on its terminal screen. Hiding the view
-    leaves the program running, so the user can close a panel and return to the same work.
-    handleAsyncUpdate processes a portion of the output at a time to keep a busy program from
-    delaying typing and drawing. Destroying the session stops the program.
+    TerminalSession owns a running program and the terminal screen that shows its output. Its reader
+    thread signals the message thread when bytes arrive. The message thread updates the screen in
+    batches so a busy program leaves time for typing and drawing. Closing the view keeps the program
+    running until the session ends.
 */
 
 export namespace KitUI

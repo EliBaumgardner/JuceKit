@@ -1,10 +1,9 @@
 #pragma once
 
 /*
-    TRUSTED_NONBLOCKING silences a Clang warning when the compiler cannot determine whether a call
-    might make the audio thread wait. The macro leaves the call unchanged. Before using it, verify
-    that the actual path through the function cannot allocate memory, acquire a lock or wait for
-    another thread.
+    TRUSTED_NONBLOCKING marks a call whose behaviour on the audio thread has been checked beyond
+    what Clang can prove. It suppresses the compiler diagnostic and changes nothing at runtime.
+    Verify that the entire call path avoids allocation, locking and waiting before using it.
 */
 
 #if defined(__clang__)

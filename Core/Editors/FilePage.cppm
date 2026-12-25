@@ -6,9 +6,9 @@ import std;
 import :Theme;
 
 /*
-    FilePage holds the text of one open file and displays it in a code editor. It reports movement
-    of the text cursor separately from changes to the text. The editor can update the current line
-    number without marking the file as edited just because the user moved to another line.
+    FilePage gives one open file its own text document and code editor. It reports cursor movements
+    separately from text edits, so the window can update a line number without treating navigation
+    as a change to the file.
 */
 
 export namespace KitUI

@@ -4,10 +4,10 @@ import "JuceKit/JuceProcessor.h";
 import std;
 
 /*
-    JobQueue runs slow tasks on a background thread. request returns a Ticket that holds the
-    result once its ready flag is set. If two callers ask for identical work, they can keep the
-    same ticket. A caller cancels its interest by releasing the ticket. The job can check
-    isAbandoned to stop when nobody needs the result.
+    JobQueue runs tasks one at a time on a background thread. A ticket holds the result once the
+    worker marks it ready. Callers can share the latest ticket for equal inputs. When the last
+    caller lets go, a long task can detect that its result is unwanted and stop early. This also
+    matters at shutdown because destroying the queue waits for the worker to finish.
 */
 
 export namespace JuceKit

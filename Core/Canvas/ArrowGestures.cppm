@@ -4,10 +4,9 @@ import "JuceKit/JuceInterface.h";
 import std;
 
 /*
-    ArrowGestures controls where the ends of arrows land. Dragging directly from a node to make a
-    connection needs a nearby destination. Releasing over empty space cancels that attempt. The
-    arrow tool also lets the user draw an arrow with a free end. It connects only when the tip is
-    inside a node that the document accepts.
+    ArrowGestures decides whether dragging an arrow tip creates a connection or leaves a free end. A
+    direct connection drag needs a nearby node or the attempt is cancelled. The arrow tool can leave
+    the tip in empty space and connects it only inside a node the document accepts.
 */
 
 export namespace KitUI

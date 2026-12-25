@@ -4,12 +4,10 @@ import "JuceKit/JuceProcessor.h";
 import std;
 
 /*
-    HostTestPort lets a test program on the same computer inspect playback while a music
-    application runs the plugin. The connection can also replace the plugin's saved settings.
-    Release builds therefore require an explicit build option to open the port. listensInThisBuild
-    tells a test whether a connection is available. The port opens only inside a music
-    application the plugin recognises, so a standalone program stays closed; a test program that
-    stands in for one asks for Listening::Always.
+    HostTestPort lets a test on the same computer inspect playback and replace plugin state inside a
+    running host. Listening normally requires a recognised host. Test programs can opt into
+    listening outside one. Because the connection can change a document, release builds require an
+    explicit build option. Windows builds disable the port.
 */
 
 export namespace JuceKit

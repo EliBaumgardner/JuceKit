@@ -8,10 +8,9 @@ import :BoxSelectionGestures;
 import :NodeGestures;
 
 /*
-    CanvasController handles mouse actions that graph editors have in common. When the user drags
-    an arrow, the pointer can cross another node before release. Remembering the action that
-    started the drag prevents the crossing from turning it into a node move. Individual editors
-    can handle their own tools before passing ordinary gestures here.
+    CanvasController interprets mouse gestures on a graph and routes them to the appropriate editing
+    tools. Where a drag begins matters. Grabbing a connected arrowhead moves the destination node,
+    while grabbing a free tip lets the user redirect the arrow.
 */
 
 export namespace KitUI

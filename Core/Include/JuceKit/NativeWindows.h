@@ -1,9 +1,9 @@
 #pragma once
 
 /*
-    NativeWindows.h gives C++ components access to macOS window and event handling. For example,
-    OwnedWindows uses keepInFront to attach a popup to the window that opened it. The operating
-    system calls stay in an Objective-C++ file so callers can use ordinary C++.
+    NativeWindows.h lets C++ code attach a popup to its parent window and run the macOS event loop
+    during tests. It keeps the native window operations in Objective-C++ so callers can work with
+    ordinary C++ declarations.
 */
 
 namespace NativeWindows

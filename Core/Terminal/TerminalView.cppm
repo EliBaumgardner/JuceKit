@@ -6,10 +6,9 @@ import std;
 import :TerminalSession;
 
 /*
-    TerminalView shows a running terminal session and sends the user's keystrokes to the program.
-    On resize, it tells both the program and the screen emulator how many rows and columns fit.
-    Otherwise the program might still wrap lines at the old width. Closing the view leaves the
-    session running.
+    TerminalView displays a terminal session and forwards the user's keystrokes to the running
+    program. It reports how many rows and columns fit after a resize so the program and the emulator
+    agree on where lines wrap. Closing the view leaves the session running.
 */
 
 export namespace KitUI

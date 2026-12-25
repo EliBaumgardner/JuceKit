@@ -7,9 +7,8 @@ import :IconButton;
 import :ValueEditor;
 
 /*
-    FileLabel displays a name beside a remove button. Clicking the name reports a selection.
-    Clicking the button calls onRemove so the containing list can ask for confirmation before
-    removing an item. The label itself does not delete a file.
+    FileLabel represents one file in a list with an editable name and a remove button. It reports
+    selection and removal separately so the list can ask for confirmation before removing a file.
 */
 
 export namespace KitUI
