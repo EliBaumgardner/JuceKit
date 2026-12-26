@@ -32,7 +32,7 @@ void PianoKeyboard::resized()
 
 void PianoKeyboard::mouseMove(const juce::MouseEvent& event)
 {
-    const int note = getNoteAt(event.position);
+    const std::optional<int> note = getNoteAt(event.position);
 
     if (note != hoveredNote) {
         hoveredNote = note;
@@ -47,11 +47,11 @@ void PianoKeyboard::mouseMove(const juce::MouseEvent& event)
 
 void PianoKeyboard::mouseExit(const juce::MouseEvent&)
 {
-    if (hoveredNote != -1) {
-        hoveredNote = -1;
+    if (hoveredNote.has_value()) {
+        hoveredNote.reset();
 
         if (onNoteHovered) {
-            onNoteHovered(-1);
+            onNoteHovered(std::nullopt);
         }
 
         repaint();
@@ -60,15 +60,15 @@ void PianoKeyboard::mouseExit(const juce::MouseEvent&)
 
 void PianoKeyboard::mouseDown(const juce::MouseEvent& event)
 {
-    const int note = getNoteAt(event.position);
+    const std::optional<int> note = getNoteAt(event.position);
 
-    if (note < 0) {
+    if (! note.has_value()) {
         return;
     }
 
     if (event.mods.isPopupMenu()) {
         if (onNoteRightClicked) {
-            onNoteRightClicked(note);
+            onNoteRightClicked(*note);
         }
 
         return;
@@ -77,11 +77,11 @@ void PianoKeyboard::mouseDown(const juce::MouseEvent& event)
     activeMouseNote = note;
 
     if (onNoteClicked) {
-        onNoteClicked(note);
+        onNoteClicked(*note);
     }
 
     if (onNoteStateChanged) {
-        onNoteStateChanged(note, true);
+        onNoteStateChanged(*note, true);
     }
 
     repaint();
@@ -89,21 +89,21 @@ void PianoKeyboard::mouseDown(const juce::MouseEvent& event)
 
 void PianoKeyboard::mouseDrag(const juce::MouseEvent& event)
 {
-    const int note = getNoteAt(event.position);
+    const std::optional<int> note = getNoteAt(event.position);
 
-    if (note != activeMouseNote && note >= 0) {
-        if (activeMouseNote >= 0 && onNoteStateChanged) {
-            onNoteStateChanged(activeMouseNote, false);
+    if (note != activeMouseNote && note.has_value()) {
+        if (activeMouseNote.has_value() && onNoteStateChanged) {
+            onNoteStateChanged(*activeMouseNote, false);
         }
 
         activeMouseNote = note;
 
         if (onNoteClicked) {
-            onNoteClicked(note);
+            onNoteClicked(*note);
         }
 
         if (onNoteStateChanged) {
-            onNoteStateChanged(note, true);
+            onNoteStateChanged(*note, true);
         }
 
         repaint();
@@ -112,12 +112,12 @@ void PianoKeyboard::mouseDrag(const juce::MouseEvent& event)
 
 void PianoKeyboard::mouseUp(const juce::MouseEvent&)
 {
-    if (activeMouseNote >= 0) {
+    if (activeMouseNote.has_value()) {
         if (onNoteStateChanged) {
-            onNoteStateChanged(activeMouseNote, false);
+            onNoteStateChanged(*activeMouseNote, false);
         }
 
-        activeMouseNote = -1;
+        activeMouseNote.reset();
 
         repaint();
     }
@@ -125,10 +125,10 @@ void PianoKeyboard::mouseUp(const juce::MouseEvent&)
 
 void PianoKeyboard::mouseDoubleClick(const juce::MouseEvent& event)
 {
-    const int note = getNoteAt(event.position);
+    const std::optional<int> note = getNoteAt(event.position);
 
-    if (note >= 0 && onNoteDoubleClicked) {
-        onNoteDoubleClicked(note);
+    if (note.has_value() && onNoteDoubleClicked) {
+        onNoteDoubleClicked(*note);
     }
 }
 
@@ -201,8 +201,8 @@ void PianoKeyboard::clearAllPressedKeys()
 
 void PianoKeyboard::clearSelection()
 {
-    if (selectedKey != -1) {
-        selectedKey = -1;
+    if (selectedKey.has_value()) {
+        selectedKey.reset();
 
         repaint();
     }
@@ -455,7 +455,7 @@ void PianoKeyboard::calculateGeometry()
     }
 }
 
-int PianoKeyboard::getNoteAt(juce::Point<float> position) const
+std::optional<int> PianoKeyboard::getNoteAt(juce::Point<float> position) const
 {
     for (const KeyGeometry& key : blackKeys) {
         if (key.bounds.contains(position)) {
@@ -469,7 +469,7 @@ int PianoKeyboard::getNoteAt(juce::Point<float> position) const
         }
     }
 
-    return -1;
+    return std::nullopt;
 }
 
 juce::Colour PianoKeyboard::markerColourFor(int noteNumber) const

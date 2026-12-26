@@ -32,7 +32,7 @@ public:
     void clear       ();
     void scrollToLine(int firstLine);
 
-    int entryIndexAt(int positionY) const;
+    std::optional<int> entryIndexAt(int positionY) const;
 
     juce::String joinedText() const;
 
@@ -46,7 +46,7 @@ public:
         juce::String category;
         juce::String text;
 
-        int actionId = -1;
+        std::optional<int> actionId;
     };
 
     static constexpr int capacity      = 4096;
@@ -79,7 +79,7 @@ private:
 
     static constexpr int underlineBottomInset = 2;
 
-    int hoveredEntry = -1;
+    std::optional<int> hoveredEntry;
 };
 
 }

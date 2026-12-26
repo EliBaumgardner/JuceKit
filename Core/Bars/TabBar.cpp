@@ -118,7 +118,7 @@ void TabBar::resized()
         x                                     += width;
     }
 
-    hoveredTab   = -1;
+    hoveredTab   = std::nullopt;
     closeHovered = false;
 
     repaint();
@@ -126,9 +126,9 @@ void TabBar::resized()
 
 void TabBar::mouseMove(const juce::MouseEvent& event)
 {
-    const int index = tabIndexAt(event.getPosition());
+    const std::optional<int> index = tabIndexAt(event.getPosition());
 
-    const bool onClose = index >= 0 && closeAreas[static_cast<size_t>(index)].contains(event.getPosition());
+    const bool onClose = index.has_value() && closeAreas[static_cast<size_t>(*index)].contains(event.getPosition());
 
     if (index != hoveredTab || onClose != closeHovered) {
         hoveredTab   = index;
@@ -140,7 +140,7 @@ void TabBar::mouseMove(const juce::MouseEvent& event)
 
 void TabBar::mouseExit(const juce::MouseEvent&)
 {
-    hoveredTab   = -1;
+    hoveredTab   = std::nullopt;
     closeHovered = false;
 
     repaint();
@@ -148,16 +148,17 @@ void TabBar::mouseExit(const juce::MouseEvent&)
 
 void TabBar::mouseDown(const juce::MouseEvent& event)
 {
-    const int index = tabIndexAt(event.getPosition());
-    int       tabId = -1;
+    const std::optional<int> index = tabIndexAt(event.getPosition());
 
-    if (index < 0) {
+    int tabId = 0;
+
+    if (! index.has_value()) {
         return;
     }
 
-    tabId = tabs[static_cast<size_t>(index)].id;
+    tabId = tabs[static_cast<size_t>(*index)].id;
 
-    if (event.mods.isMiddleButtonDown() || closeAreas[static_cast<size_t>(index)].contains(event.getPosition())) {
+    if (event.mods.isMiddleButtonDown() || closeAreas[static_cast<size_t>(*index)].contains(event.getPosition())) {
         if (onTabClosed != nullptr) {
             onTabClosed(tabId);
         }
@@ -172,14 +173,14 @@ void TabBar::mouseDown(const juce::MouseEvent& event)
 
 juce::String TabBar::getTooltip()
 {
-    if (hoveredTab < 0 || hoveredTab >= static_cast<int>(tabs.size())) {
+    if (! hoveredTab.has_value() || *hoveredTab >= static_cast<int>(tabs.size())) {
         return {};
     }
 
-    return tabs[static_cast<size_t>(hoveredTab)].name;
+    return tabs[static_cast<size_t>(*hoveredTab)].name;
 }
 
-int TabBar::tabIndexAt(juce::Point<int> position) const
+std::optional<int> TabBar::tabIndexAt(juce::Point<int> position) const
 {
     for (int index = 0; index < static_cast<int>(tabAreas.size()) && index < static_cast<int>(tabs.size()); ++index) {
         if (tabAreas[static_cast<size_t>(index)].contains(position)) {
@@ -187,7 +188,7 @@ int TabBar::tabIndexAt(juce::Point<int> position) const
         }
     }
 
-    return -1;
+    return std::nullopt;
 }
 
 }

@@ -21,7 +21,7 @@ void NodeGestures::respondToDrag(CanvasNode& node, juce::Point<int> cursor, cons
 {
     const int nodeId = node.nodeId;
 
-    if ((! mods.isShiftDown() || document.growFrom(nodeId) < 0) && ! draggedNodeTree.isValid()) {
+    if ((! mods.isShiftDown() || ! document.growFrom(nodeId).has_value()) && ! draggedNodeTree.isValid()) {
         handleNodeDrag(nodeId, cursor);
         return;
     }
@@ -54,7 +54,7 @@ void NodeGestures::finishDrag()
     draggedNodeTree  = juce::ValueTree();
     isDragStart      = true;
     snapTargetRoot   = nullptr;
-    snapSourceNodeId = -1;
+    snapSourceNodeId = std::nullopt;
 
     canvas.hideGrid();
 
@@ -105,8 +105,18 @@ void NodeGestures::handleNodeDrag(int nodeId, juce::Point<int> cursor)
 
 void NodeGestures::handleNodeDragStart(int nodeId, juce::Point<int> cursor, const juce::ModifierKeys& mods)
 {
-    const int         parentNodeId = document.growFrom(nodeId);
-    CanvasNode* const parentNode   = canvas.nodeManager.find(parentNodeId);
+    const std::optional<int> growthNodeId = document.growFrom(nodeId);
+
+    CanvasNode* parentNode = nullptr;
+
+    int parentNodeId = 0;
+
+    if (! growthNodeId.has_value()) {
+        return;
+    }
+
+    parentNodeId = *growthNodeId;
+    parentNode   = canvas.nodeManager.find(parentNodeId);
 
     if (parentNode == nullptr) {
         return;
@@ -132,12 +142,12 @@ void NodeGestures::handleNodeDragStart(int nodeId, juce::Point<int> cursor, cons
 
 void NodeGestures::checkRootNodeSnap(juce::Point<int> canvasPoint)
 {
-    if (snapSourceNodeId < 0 || ! draggedNodeTree.isValid()) {
+    if (! snapSourceNodeId.has_value() || ! draggedNodeTree.isValid()) {
         return;
     }
 
-    CanvasNode* const sourceNode  = canvas.nodeManager.find(snapSourceNodeId);
-    CanvasNode*       nearestRoot = canvas.hitTester.rootNear(canvasPoint.toFloat(), rootSnapThreshold, snapSourceNodeId);
+    CanvasNode* const sourceNode  = canvas.nodeManager.find(*snapSourceNodeId);
+    CanvasNode*       nearestRoot = canvas.hitTester.rootNear(canvasPoint.toFloat(), rootSnapThreshold, *snapSourceNodeId);
 
     if (sourceNode == nullptr) {
         return;
@@ -177,7 +187,11 @@ void NodeGestures::setDraggedNodeVisible(bool shouldBeVisible)
 
     draggedNode->setVisible(shouldBeVisible);
 
-    CanvasNode* const sourceNode = canvas.nodeManager.find(snapSourceNodeId);
+    if (! snapSourceNodeId.has_value()) {
+        return;
+    }
+
+    CanvasNode* const sourceNode = canvas.nodeManager.find(*snapSourceNodeId);
 
     if (sourceNode == nullptr) {
         return;
@@ -193,13 +207,13 @@ void NodeGestures::setDraggedNodeVisible(bool shouldBeVisible)
 void NodeGestures::connectDraggedNodeToRoot()
 {
     const int rootNodeId    = snapTargetRoot->nodeId;
-    const int parentNodeId  = snapSourceNodeId;
+    const int parentNodeId  = *snapSourceNodeId;
     const int draggedNodeId = JuceKit::CanvasTree::idOf(draggedNodeTree);
 
     canvas.arrowManager.hideSnapGhost();
 
     snapTargetRoot   = nullptr;
-    snapSourceNodeId = -1;
+    snapSourceNodeId = std::nullopt;
 
     undoManager.undo();
 

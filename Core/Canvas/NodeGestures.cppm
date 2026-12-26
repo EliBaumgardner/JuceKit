@@ -55,7 +55,7 @@ private:
 
     juce::ValueTree draggedNodeTree;
 
-    int snapSourceNodeId = -1;
+    std::optional<int> snapSourceNodeId;
 
     bool isDragStart = true;
 };

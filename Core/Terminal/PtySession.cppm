@@ -52,7 +52,7 @@ public:
 
     std::atomic<bool> running { false };
 
-    int childId = -1;
+    int childId = invalidProcessId;
 
 private:
 
@@ -104,9 +104,9 @@ private:
 
     std::atomic<bool> stopping { false };
 
-    int masterDescriptor = -1;
-    int wakeRead         = -1;
-    int wakeWrite        = -1;
+    int masterDescriptor = invalidDescriptor;
+    int wakeRead         = invalidDescriptor;
+    int wakeWrite        = invalidDescriptor;
     int exitStatus       = 0;
 
     bool reaped = false;

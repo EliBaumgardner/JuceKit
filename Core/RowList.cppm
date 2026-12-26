@@ -26,7 +26,7 @@ public:
 
     void layoutRows();
 
-    int rowIndexAt(int positionY) const;
+    std::optional<int> rowIndexAt(int positionY) const;
 
     enum class RowStyle  { Item, Emphasised, Heading };
     enum class RowFill   { None, Selected, Accent };
@@ -73,7 +73,8 @@ public:
     juce::String emptyText;
 
     int minimumHeight = 0;
-    int hoveredRow    = -1;
+
+    std::optional<int> hoveredRow;
 
 private:
 

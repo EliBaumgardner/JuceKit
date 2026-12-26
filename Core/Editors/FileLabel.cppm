@@ -36,7 +36,7 @@ public:
     std::function<void()> onRemove;
     std::function<void()> onMouseClicked;
 
-    int fileId = -1;
+    int fileId = 0;
 
     bool grabbed  = false;
     bool selected = false;

@@ -26,7 +26,7 @@ void RowList::paint(juce::Graphics& graphics)
 
 void RowList::mouseMove(const juce::MouseEvent& event)
 {
-    const int index = rowIndexAt(event.y);
+    const std::optional<int> index = rowIndexAt(event.y);
 
     if (index != hoveredRow) {
         hoveredRow = index;
@@ -37,17 +37,17 @@ void RowList::mouseMove(const juce::MouseEvent& event)
 
 void RowList::mouseExit(const juce::MouseEvent&)
 {
-    hoveredRow = -1;
+    hoveredRow.reset();
 
     repaint();
 }
 
 void RowList::mouseDown(const juce::MouseEvent& event)
 {
-    const int index = rowIndexAt(event.y);
+    const std::optional<int> index = rowIndexAt(event.y);
 
-    if (index >= 0 && onRowClicked != nullptr) {
-        onRowClicked(index);
+    if (index.has_value() && onRowClicked != nullptr) {
+        onRowClicked(*index);
     }
 }
 
@@ -55,8 +55,8 @@ void RowList::layoutRows()
 {
     const int rowCount = static_cast<int>(rows.size());
 
-    if (hoveredRow >= rowCount) {
-        hoveredRow = -1;
+    if (hoveredRow.has_value() && *hoveredRow >= rowCount) {
+        hoveredRow.reset();
     }
 
     setSize(getWidth(), juce::jmax(minimumHeight, (rowCount + 1) * rowHeight));
@@ -64,12 +64,12 @@ void RowList::layoutRows()
     repaint();
 }
 
-int RowList::rowIndexAt(int positionY) const
+std::optional<int> RowList::rowIndexAt(int positionY) const
 {
     const int index = positionY / rowHeight;
 
     if (positionY < 0 || index >= static_cast<int>(rows.size())) {
-        return -1;
+        return std::nullopt;
     }
 
     return index;

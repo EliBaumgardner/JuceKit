@@ -155,7 +155,7 @@ void ArrowGestures::setArrowMode(bool enabled)
 
 bool ArrowGestures::beginTipFromNode(CanvasNode& node)
 {
-    const int growthNodeId = document.growFrom(node.nodeId);
+    const std::optional<int> growthNodeId = document.growFrom(node.nodeId);
 
     if (node.connectsByDrag && ! arrowMode) {
         tipGesture         = TipGesture::ConnectingNode;
@@ -163,12 +163,12 @@ bool ArrowGestures::beginTipFromNode(CanvasNode& node)
         return true;
     }
 
-    if (! arrowMode || growthNodeId < 0) {
+    if (! arrowMode || ! growthNodeId.has_value()) {
         return false;
     }
 
     tipGesture         = TipGesture::CreatingDanglingArrow;
-    newArrowSourceNode = canvas.nodeManager.find(growthNodeId);
+    newArrowSourceNode = canvas.nodeManager.find(*growthNodeId);
 
     return true;
 }

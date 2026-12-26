@@ -66,8 +66,8 @@ void BottomDrawer::resized()
     if (state == State::Expanded) {
         resizer.setBounds(bounds.withHeight(PanelResizer::thickness));
 
-        if (activeTab >= 0 && activeTab < tabCount) {
-            activePosition = static_cast<size_t>(activeTab);
+        if (activeTab.has_value() && *activeTab < tabCount) {
+            activePosition = static_cast<size_t>(*activeTab);
 
             if (tabs[activePosition].pane != nullptr) {
                 tabs[activePosition].pane->setBounds(bounds);
@@ -77,12 +77,12 @@ void BottomDrawer::resized()
 
     layoutBar(barArea);
 
-    hoveredTab = -1;
+    hoveredTab.reset();
 }
 
 void BottomDrawer::mouseMove(const juce::MouseEvent& event)
 {
-    const int index = tabIndexAt(event.getPosition());
+    const std::optional<int> index = tabIndexAt(event.getPosition());
 
     if (index != hoveredTab) {
         hoveredTab = index;
@@ -93,7 +93,7 @@ void BottomDrawer::mouseMove(const juce::MouseEvent& event)
 
 void BottomDrawer::mouseExit(const juce::MouseEvent&)
 {
-    hoveredTab = -1;
+    hoveredTab.reset();
 
     repaint();
 }
@@ -102,10 +102,10 @@ void BottomDrawer::mouseDown(const juce::MouseEvent& event)
 {
     const juce::Point<int> position = event.getPosition();
 
-    const int index = tabIndexAt(position);
+    const std::optional<int> index = tabIndexAt(position);
 
-    if (index >= 0) {
-        tabClicked(index);
+    if (index.has_value()) {
+        tabClicked(*index);
 
         return;
     }
@@ -149,7 +149,7 @@ void BottomDrawer::collapse()
 
     state = State::Collapsed;
 
-    showPaneOf(-1);
+    showPaneOf(std::nullopt);
 
     repaint();
 
@@ -186,9 +186,9 @@ int BottomDrawer::heightFor(int parentHeight) const
     return juce::jmin(largestHeight, resizer.shownSize());
 }
 
-void BottomDrawer::showPaneOf(int tabIndex)
+void BottomDrawer::showPaneOf(std::optional<int> tabIndex)
 {
-    const bool showsAnyPane = tabIndex >= 0;
+    const bool showsAnyPane = tabIndex.has_value();
 
     for (size_t index = 0; index < tabs.size(); ++index) {
         juce::Component* const pane = tabs[index].pane;
@@ -388,7 +388,7 @@ int BottomDrawer::paintTabBadge(juce::Graphics& graphics, juce::Rectangle<int> t
     return badgeRight;
 }
 
-int BottomDrawer::tabIndexAt(juce::Point<int> position) const
+std::optional<int> BottomDrawer::tabIndexAt(juce::Point<int> position) const
 {
     const int tabCount  = static_cast<int>(tabs.size());
     const int areaCount = static_cast<int>(tabAreas.size());
@@ -404,7 +404,7 @@ int BottomDrawer::tabIndexAt(juce::Point<int> position) const
         }
     }
 
-    return -1;
+    return std::nullopt;
 }
 
 juce::Colour BottomDrawer::paintTabBackdrop(juce::Graphics& graphics, juce::Rectangle<int> area, bool isOpen, bool isHovered) const

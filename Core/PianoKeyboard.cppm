@@ -60,16 +60,16 @@ public:
     static constexpr float blackKeyWidthRatio  = 0.62f;
     static constexpr float blackKeyHeightRatio = 0.62f;
 
-    std::function<void(int noteNumber)>              onNoteClicked;
-    std::function<void(int noteNumber, bool isDown)> onNoteStateChanged;
-    std::function<void(int noteNumber)>              onNoteRightClicked;
-    std::function<void(int noteNumber)>              onNoteDoubleClicked;
-    std::function<void(int noteNumber)>              onNoteHovered;
+    std::function<void(int noteNumber)>                onNoteClicked;
+    std::function<void(int noteNumber, bool isDown)>   onNoteStateChanged;
+    std::function<void(int noteNumber)>                onNoteRightClicked;
+    std::function<void(int noteNumber)>                onNoteDoubleClicked;
+    std::function<void(std::optional<int> noteNumber)> onNoteHovered;
 
     int lowestNote  = defaultLowestNote;
     int highestNote = defaultHighestNote;
 
-    int selectedKey = -1;
+    std::optional<int> selectedKey;
 
 private:
 
@@ -94,7 +94,7 @@ private:
     void paintMarker  (juce::Graphics& graphics, int noteNumber, juce::Point<float> centre, float diameter, juce::Colour outlineColour) const;
     void calculateGeometry ();
 
-    int getNoteAt(juce::Point<float> position) const;
+    std::optional<int> getNoteAt(juce::Point<float> position) const;
 
     juce::Colour markerColourFor(int noteNumber) const;
 
@@ -134,8 +134,8 @@ private:
     static constexpr float markerStrokeWidth      = 0.75f;
     static constexpr float markerOutlineAlpha     = 0.4f;
 
-    int hoveredNote     = -1;
-    int activeMouseNote = -1;
+    std::optional<int> hoveredNote;
+    std::optional<int> activeMouseNote;
 
     std::array<bool, midiNoteCount>       pressedKeys {};
     std::array<KeyMapping, midiNoteCount> keyMappings {};

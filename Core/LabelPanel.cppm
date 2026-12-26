@@ -27,7 +27,7 @@ public:
     void mouseDrag(const juce::MouseEvent& event) override;
     void mouseUp  (const juce::MouseEvent& event) override;
 
-    void addFileLabel    (juce::String fileName);
+    void addFileLabel    (int fileId, juce::String fileName);
     void removeFileLabel (const FileLabel* label);
     void setSelectedLabel(const FileLabel* label);
     void applyOrder      (std::span<const int> fileIds);
@@ -43,12 +43,13 @@ public:
 
 private:
 
-    int labelIndexAt(int positionY) const;
+    std::optional<int> labelIndexAt(int positionY) const;
 
     int labelHeight = 0;
     int labelGap    = 0;
 
-    int  draggedIndex = -1;
+    std::optional<int> draggedIndex;
+
     bool orderChanged = false;
 
     juce::UndoManager& undoManager;

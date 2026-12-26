@@ -28,7 +28,7 @@ public:
 
     struct Tab
     {
-        int id = -1;
+        int id = 0;
 
         juce::String name;
 
@@ -50,16 +50,16 @@ public:
 
     std::vector<Tab> tabs;
 
-    int activeTabId = -1;
+    std::optional<int> activeTabId;
 
 private:
 
-    int tabIndexAt(juce::Point<int> position) const;
+    std::optional<int> tabIndexAt(juce::Point<int> position) const;
 
     std::vector<juce::Rectangle<int>> tabAreas;
     std::vector<juce::Rectangle<int>> closeAreas;
 
-    int hoveredTab = -1;
+    std::optional<int> hoveredTab;
 
     bool closeHovered = false;
 };

@@ -84,11 +84,11 @@ public:
     State      state      = State::Collapsed;
     StatusTone statusTone = StatusTone::Neutral;
 
-    int activeTab = -1;
+    std::optional<int> activeTab;
 
 private:
 
-    void showPaneOf        (int tabIndex);
+    void showPaneOf        (std::optional<int> tabIndex);
     void layoutBar         (juce::Rectangle<int> barArea);
     void paintTab          (juce::Graphics& graphics, int tabIndex) const;
     void paintTabIndicators(juce::Graphics& graphics, int tabIndex, int indicatorLeft) const;
@@ -96,7 +96,8 @@ private:
     void paintStatus       (juce::Graphics& graphics, juce::Rectangle<int> barArea) const;
 
     int paintTabBadge(juce::Graphics& graphics, juce::Rectangle<int> tabArea, int badgeCount, int badgeLeft) const;
-    int tabIndexAt   (juce::Point<int> position) const;
+
+    std::optional<int> tabIndexAt(juce::Point<int> position) const;
 
     juce::Colour paintTabBackdrop(juce::Graphics& graphics, juce::Rectangle<int> area, bool isOpen, bool isHovered) const;
 
@@ -104,7 +105,7 @@ private:
 
     juce::Rectangle<int> statusArea;
 
-    int hoveredTab = -1;
+    std::optional<int> hoveredTab;
 };
 
 }

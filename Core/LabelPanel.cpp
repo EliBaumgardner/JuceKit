@@ -28,29 +28,29 @@ void LabelPanel::resized()
 
 void LabelPanel::mouseDown(const juce::MouseEvent& event)
 {
-    const juce::Point<int> position     = event.getEventRelativeTo(this).getPosition();
-    const int              nearestIndex = labelIndexAt(position.y);
+    const juce::Point<int>   position     = event.getEventRelativeTo(this).getPosition();
+    const std::optional<int> nearestIndex = labelIndexAt(position.y);
 
-    draggedIndex = -1;
+    draggedIndex.reset();
 
-    if (nearestIndex >= 0 && labels[static_cast<size_t>(nearestIndex)]->getBounds().contains(position)) {
+    if (nearestIndex.has_value() && labels[static_cast<size_t>(*nearestIndex)]->getBounds().contains(position)) {
         draggedIndex = nearestIndex;
     }
 
-    if (draggedIndex >= 0) {
-        labels[static_cast<size_t>(draggedIndex)]->setGrabbed(true);
+    if (draggedIndex.has_value()) {
+        labels[static_cast<size_t>(*draggedIndex)]->setGrabbed(true);
     }
 }
 
 void LabelPanel::mouseDrag(const juce::MouseEvent& event)
 {
-    const int targetIndex = labelIndexAt(event.getEventRelativeTo(this).getPosition().y);
+    const std::optional<int> targetIndex = labelIndexAt(event.getEventRelativeTo(this).getPosition().y);
 
-    if (draggedIndex < 0 || targetIndex < 0 || targetIndex == draggedIndex) {
+    if (! draggedIndex.has_value() || ! targetIndex.has_value() || targetIndex == draggedIndex) {
         return;
     }
 
-    std::swap(labels[static_cast<size_t>(draggedIndex)], labels[static_cast<size_t>(targetIndex)]);
+    std::swap(labels[static_cast<size_t>(*draggedIndex)], labels[static_cast<size_t>(*targetIndex)]);
 
     draggedIndex = targetIndex;
     orderChanged = true;
@@ -60,11 +60,11 @@ void LabelPanel::mouseDrag(const juce::MouseEvent& event)
 
 void LabelPanel::mouseUp(const juce::MouseEvent &)
 {
-    if (draggedIndex >= 0 && draggedIndex < static_cast<int>(labels.size())) {
-        labels[static_cast<size_t>(draggedIndex)]->setGrabbed(false);
+    if (draggedIndex.has_value() && *draggedIndex < static_cast<int>(labels.size())) {
+        labels[static_cast<size_t>(*draggedIndex)]->setGrabbed(false);
     }
 
-    draggedIndex = -1;
+    draggedIndex.reset();
 
     if (! orderChanged) {
         return;
@@ -85,11 +85,13 @@ void LabelPanel::mouseUp(const juce::MouseEvent &)
     }
 }
 
-void LabelPanel::addFileLabel(juce::String fileName)
+void LabelPanel::addFileLabel(int fileId, juce::String fileName)
 {
     auto                                           fileLabel = std::make_unique<FileLabel>(undoManager);
     const juce::Component::SafePointer<FileLabel>  addedLabel(fileLabel.get());
     const juce::Component::SafePointer<LabelPanel> panel(this);
+
+    fileLabel->fileId = fileId;
 
     fileLabel->fileText.commitText(fileName);
     fileLabel->addMouseListener(this, true);
@@ -133,7 +135,7 @@ void LabelPanel::removeFileLabel(const FileLabel* label)
 
     labels.erase(match);
 
-    draggedIndex = -1;
+    draggedIndex.reset();
 
     resized();
 }
@@ -164,10 +166,10 @@ void LabelPanel::applyOrder(std::span<const int> fileIds)
     resized();
 }
 
-int LabelPanel::labelIndexAt(int positionY) const
+std::optional<int> LabelPanel::labelIndexAt(int positionY) const
 {
     if (labels.empty() || labelHeight <= 0) {
-        return -1;
+        return std::nullopt;
     }
 
     return juce::jlimit(0, static_cast<int>(labels.size()) - 1, positionY / (labelHeight + labelGap));

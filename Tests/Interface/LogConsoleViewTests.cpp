@@ -125,8 +125,8 @@ TEST_CASE("a log console points below its last entry at no entry", "[editor][rul
     CHECK(view.firstVisibleLine == 0);
     CHECK(view.entryIndexAt(0) == 0);
     CHECK(view.entryIndexAt(secondLineY) == 1);
-    CHECK(view.entryIndexAt(fifthLineY) == -1);
-    CHECK(view.entryIndexAt(-1) == -1);
+    CHECK_FALSE(view.entryIndexAt(fifthLineY).has_value());
+    CHECK_FALSE(view.entryIndexAt(-1).has_value());
 }
 
 TEST_CASE("a log console joins its entries into one text with their categories", "[editor][rules][console]")

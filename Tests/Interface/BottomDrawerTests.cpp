@@ -105,7 +105,7 @@ TEST_CASE("a tab index outside the drawer's tabs changes nothing", "[editor][rul
     drawer.tabClicked(negativeTab);
 
     CHECK(drawer.state == KitUI::BottomDrawer::State::Collapsed);
-    CHECK(drawer.activeTab == -1);
+    CHECK_FALSE(drawer.activeTab.has_value());
     CHECK(layoutChanges == 0);
 }
 

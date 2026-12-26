@@ -30,7 +30,7 @@ public:
     virtual juce::ValueTree findNode    (int nodeId) const = 0;
     virtual juce::ValueTree addChildNode(int parentNodeId, juce::Point<int> position, const juce::ModifierKeys& mods) = 0;
 
-    virtual int growFrom(int nodeId) const = 0;
+    virtual std::optional<int> growFrom(int nodeId) const = 0;
 
     virtual void addRootNode(juce::Point<int> position) = 0;
     virtual void moveNode   (juce::ValueTree nodeTree, juce::Point<int> position) = 0;

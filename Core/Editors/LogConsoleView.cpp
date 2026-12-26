@@ -62,7 +62,7 @@ void LogConsoleView::resized()
 
 void LogConsoleView::mouseMove(const juce::MouseEvent& event)
 {
-    const int index = entryIndexAt(event.y);
+    const std::optional<int> index = entryIndexAt(event.y);
 
     if (index != hoveredEntry) {
         hoveredEntry = index;
@@ -73,28 +73,28 @@ void LogConsoleView::mouseMove(const juce::MouseEvent& event)
 
 void LogConsoleView::mouseExit(const juce::MouseEvent&)
 {
-    hoveredEntry = -1;
+    hoveredEntry.reset();
 
     repaint();
 }
 
 void LogConsoleView::mouseDown(const juce::MouseEvent& event)
 {
-    const int index = entryIndexAt(event.y);
+    const std::optional<int> index = entryIndexAt(event.y);
 
     size_t entryPosition = 0;
 
-    int actionId = -1;
+    std::optional<int> actionId;
 
-    if (index < 0) {
+    if (! index.has_value()) {
         return;
     }
 
-    entryPosition = static_cast<size_t>(index);
+    entryPosition = static_cast<size_t>(*index);
     actionId      = entries[entryPosition].actionId;
 
-    if (actionId >= 0 && onActionClicked != nullptr) {
-        onActionClicked(actionId);
+    if (actionId.has_value() && onActionClicked != nullptr) {
+        onActionClicked(*actionId);
     }
 }
 
@@ -151,7 +151,7 @@ void LogConsoleView::clear()
 
     firstVisibleLine = 0;
     scroll           = Scroll::FollowsEnd;
-    hoveredEntry     = -1;
+    hoveredEntry     = std::nullopt;
 
     updateScrollBar();
 
@@ -179,7 +179,7 @@ void LogConsoleView::scrollToLine(int firstLine)
     repaint();
 }
 
-int LogConsoleView::entryIndexAt(int positionY) const
+std::optional<int> LogConsoleView::entryIndexAt(int positionY) const
 {
     const int entryCount   = static_cast<int>(entries.size());
     const int visibleLines = getHeight() / lineHeight;
@@ -187,14 +187,14 @@ int LogConsoleView::entryIndexAt(int positionY) const
     const int index        = firstVisibleLine + lineOffset;
 
     if (positionY < 0 || lineOffset >= visibleLines) {
-        return -1;
+        return std::nullopt;
     }
 
     if (index >= 0 && index < entryCount) {
         return index;
     }
 
-    return -1;
+    return std::nullopt;
 }
 
 juce::String LogConsoleView::joinedText() const
@@ -257,7 +257,7 @@ void LogConsoleView::paintEntry(juce::Graphics& graphics, int entryIndex, int sc
 
     const juce::Colour textColour = severityColour(entry.severity);
 
-    if (entryIndex == hoveredEntry && entry.actionId >= 0) {
+    if (entryIndex == hoveredEntry && entry.actionId.has_value()) {
         graphics.setColour(lookAndFeel.hoverColour);
         graphics.fillRect(lineBounds);
     }
@@ -272,7 +272,7 @@ void LogConsoleView::paintEntry(juce::Graphics& graphics, int entryIndex, int sc
     graphics.setColour(textColour);
     graphics.drawText(entry.text, textBounds, juce::Justification::centredLeft, true);
 
-    if (entry.actionId >= 0) {
+    if (entry.actionId.has_value()) {
         paintEntryUnderline(graphics, entry.text, textBounds, textColour);
     }
 }
