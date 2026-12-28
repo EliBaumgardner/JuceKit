@@ -6,6 +6,8 @@ namespace JuceKit
 juce::File PatchFiles::musicFolder        = juce::File::getSpecialLocation(juce::File::userMusicDirectory);
 juce::File PatchFiles::applicationSupport = juce::File::getSpecialLocation(juce::File::userApplicationDataDirectory).getChildFile("Application Support");
 
+const juce::String PatchFiles::untitledName = "Untitled";
+
 juce::CriticalSection PatchFiles::claimLock;
 
 std::map<const PatchFiles*, juce::File> PatchFiles::destinations;
@@ -17,6 +19,7 @@ PatchFiles::PatchFiles(const juce::String& pluginName, const juce::String& patch
 {
 
     recentPatches.listFile = settingsFolder.getChildFile("Recent Patches.txt");
+    unsavedChanges.record  = patch;
 
     startUntitledPatch();
 }
@@ -31,8 +34,6 @@ PatchFiles::~PatchFiles()
 
 juce::File PatchFiles::claimUntitledPatch() const
 {
-    const juce::String untitledName = "Untitled";
-
     int untitledNumber = 1;
 
     juce::File untitledPatch = patchFolder.getChildFile(untitledName).withFileExtension(patchExtension);
@@ -68,24 +69,38 @@ bool PatchFiles::isOpenElsewhere(const juce::File& patchFile) const
     return sharedFiles == SharedFiles::Refused && isClaimedElsewhere(patchFile);
 }
 
-bool PatchFiles::write(const juce::MemoryBlock& state)
+PatchFiles::WriteResult PatchFiles::write(const juce::MemoryBlock& state, Replacing replacing)
 {
     const juce::File patchFile = currentFile();
 
+    const juce::String knownVersion = patch[PatchIdentifiers::FileVersion].toString();
+
+    juce::MemoryBlock bytesOnDisk;
+
     if (! patchFile.hasFileExtension(patchExtension) || patchFile.isSymbolicLink()
         || patchFile.getParentDirectory().createDirectory().failed()) {
-        return false;
+        return WriteResult::Failed;
+    }
+
+    const bool holdsAnotherVersion = patchFile.loadFileAsData(bytesOnDisk) && versionOf(bytesOnDisk) != knownVersion;
+
+    if (replacing == Replacing::KnownVersion && holdsAnotherVersion) {
+        return WriteResult::ChangedOnDisk;
     }
 
     if (! replaceFile(patchFile, state)) {
-        return false;
+        return WriteResult::Failed;
     }
+
+    const juce::String writtenVersion = versionOf(state);
+
+    patch.setProperty(PatchIdentifiers::FileVersion, writtenVersion, nullptr);
 
     unsavedChanges.setHasChanges(false);
 
     recentPatches.record(patchFile);
 
-    return true;
+    return WriteResult::Written;
 }
 
 void PatchFiles::restore(const juce::ValueTree& restoredPatch)
@@ -108,6 +123,49 @@ void PatchFiles::restore(const juce::ValueTree& restoredPatch)
     setCurrentFile(destination);
 }
 
+void PatchFiles::finishRestore(const juce::ValueTree& restoredPatch, const juce::String& stateVersion)
+{
+    const juce::File patchFile = currentFile();
+
+    const juce::String savedVersion = restoredPatch[PatchIdentifiers::FileVersion].toString();
+
+    const bool versionIsKnown  = restoredPatch.hasProperty(PatchIdentifiers::FileVersion);
+    const bool editedSinceSave = restoredPatch[PatchIdentifiers::EditedSinceSave];
+
+    juce::String knownVersion = savedVersion;
+
+    juce::MemoryBlock bytesOnDisk;
+
+    const bool hasFile = patchFile.loadFileAsData(bytesOnDisk);
+
+    const juce::String diskVersion = versionOf(bytesOnDisk);
+
+    const bool stateIsTheFile      = hasFile && stateVersion == diskVersion;
+    const bool holdsAnotherVersion = versionIsKnown && savedVersion != diskVersion;
+    const bool holdsUnsavedWork    = hasFile && ! stateIsTheFile && (editedSinceSave || holdsAnotherVersion);
+
+    if (stateIsTheFile) {
+        knownVersion = diskVersion;
+    }
+
+    patch.setProperty(PatchIdentifiers::FileVersion, knownVersion, nullptr);
+
+    unsavedChanges.setHasChanges(holdsUnsavedWork);
+}
+
+void PatchFiles::adopt(const juce::File& patchFile, const juce::MemoryBlock& bytes)
+{
+    const juce::String readVersion = versionOf(bytes);
+
+    setCurrentFile(patchFile);
+
+    patch.setProperty(PatchIdentifiers::FileVersion, readVersion, nullptr);
+
+    unsavedChanges.setHasChanges(false);
+
+    recentPatches.record(patchFile);
+}
+
 void PatchFiles::startUntitledPatch()
 {
     const juce::File untitledPatch = claimUntitledPatch();
@@ -115,6 +173,8 @@ void PatchFiles::startUntitledPatch()
     patchFolder.createDirectory();
 
     setCurrentFile(untitledPatch);
+
+    patch.setProperty(PatchIdentifiers::FileVersion, juce::String(), nullptr);
 }
 
 void PatchFiles::setCurrentFile(const juce::File& patchFile)
@@ -124,6 +184,23 @@ void PatchFiles::setCurrentFile(const juce::File& patchFile)
 
     patch.setProperty(PatchIdentifiers::PatchName, name, nullptr);
     patch.setProperty(PatchIdentifiers::PatchFile, path, nullptr);
+}
+
+juce::String PatchFiles::versionOf(const juce::MemoryBlock& bytes)
+{
+    constexpr std::uint64_t fnvOffsetBasis = 14695981039346656037ull;
+    constexpr std::uint64_t fnvPrime       = 1099511628211ull;
+
+    std::uint64_t hash = fnvOffsetBasis;
+
+    for (const char byte : bytes) {
+        const std::uint8_t unsignedByte = static_cast<std::uint8_t>(byte);
+
+        hash ^= unsignedByte;
+        hash *= fnvPrime;
+    }
+
+    return juce::String::toHexString(hash);
 }
 
 void PatchFiles::valueTreePropertyChanged(juce::ValueTree&, const juce::Identifier& property)

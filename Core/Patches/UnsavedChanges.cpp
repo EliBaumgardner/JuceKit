@@ -9,6 +9,10 @@ void UnsavedChanges::setHasChanges(bool changed)
 {
     const bool hadChanges = hasChanges.exchange(changed);
 
+    if (record.isValid()) {
+        record.setProperty(PatchIdentifiers::EditedSinceSave, changed, nullptr);
+    }
+
     if (changed || hadChanges) {
         sendChangeMessage();
     }

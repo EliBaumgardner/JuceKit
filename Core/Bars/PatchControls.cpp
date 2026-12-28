@@ -185,11 +185,17 @@ void PatchControls::chooseFileToOpen()
     });
 }
 
-bool PatchControls::savePatch(std::function<void()> proceed)
+bool PatchControls::writePatch(std::function<void()> proceed, JuceKit::PatchFiles::Replacing replacing)
 {
-    const bool saved = patchStore.savePatchFile();
+    const JuceKit::PatchFiles::WriteResult result = patchStore.savePatchFile(replacing);
 
-    if (! saved) {
+    if (result == JuceKit::PatchFiles::WriteResult::ChangedOnDisk) {
+        askToReplace(proceed);
+
+        return false;
+    }
+
+    if (result == JuceKit::PatchFiles::WriteResult::Failed) {
         Dialog::showNotice(*this, "Could not save patch", "The patch file could not be written.");
 
         return false;
@@ -216,6 +222,51 @@ bool PatchControls::refuseSharedFile(const juce::File& chosen)
     return true;
 }
 
+void PatchControls::savePatch(std::function<void()> proceed)
+{
+    const juce::File patchFile = patchFiles.currentFile();
+
+    const juce::String fileName = patchFile.getFileNameWithoutExtension();
+
+    const bool isUnnamed = ! patchFile.existsAsFile() && fileName.startsWith(JuceKit::PatchFiles::untitledName);
+
+    if (isUnnamed) {
+        saveAs(proceed);
+
+        return;
+    }
+
+    writePatch(proceed, JuceKit::PatchFiles::Replacing::KnownVersion);
+}
+
+void PatchControls::askToReplace(std::function<void()> proceed)
+{
+    const juce::String patchName = patchFiles.patch[JuceKit::PatchIdentifiers::PatchName].toString();
+
+    const juce::Component::SafePointer<PatchControls> safeThis(this);
+
+    Dialog dialog;
+
+    dialog.title   = "Patch file changed";
+    dialog.message = "The file of " + patchName + " no longer holds what this patch last opened or saved. Replace it, or save this patch under another name?";
+
+    dialog.addButton("Save as", [safeThis, proceed]() {
+        if (safeThis != nullptr) {
+            safeThis->saveAs(proceed);
+        }
+    });
+
+    dialog.addButton("Replace", [safeThis, proceed]() {
+        if (safeThis != nullptr) {
+            safeThis->writePatch(proceed, JuceKit::PatchFiles::Replacing::AnyVersion);
+        }
+    });
+
+    dialog.addButton("Cancel", nullptr);
+
+    dialog.show(*this);
+}
+
 void PatchControls::saveAs(std::function<void()> proceed)
 {
     const juce::File currentFile = patchFiles.currentFile();
@@ -239,7 +290,7 @@ void PatchControls::saveAs(std::function<void()> proceed)
 
         patchFiles.setCurrentFile(savedFile);
 
-        if (! savePatch(proceed)) {
+        if (! writePatch(proceed, JuceKit::PatchFiles::Replacing::AnyVersion)) {
             patchFiles.setCurrentFile(currentFile);
         }
     });
@@ -270,9 +321,7 @@ void PatchControls::loadPatch(const juce::File& chosen)
         return;
     }
 
-    patchFiles.setCurrentFile(chosen);
-
-    patchFiles.recentPatches.record(chosen);
+    patchFiles.adopt(chosen, incomingState);
 }
 
 void PatchControls::renamePatch()

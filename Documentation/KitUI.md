@@ -125,7 +125,7 @@ These services live in the `JuceKit` namespace and work with the editor closed. 
 
 ### Saving and undoing edits
 
-The application implements `PatchStore` to interpret its own file format. `PatchFiles` manages the destination, `RecentPatches` supplies the reopen menu and `UnsavedChanges` tells the controls when to prompt before switching files. A failed save must leave the current work available.
+The application implements `PatchStore` to interpret its own file format. `PatchFiles` manages the destination, `RecentPatches` supplies the reopen menu and `UnsavedChanges` tells the controls when to prompt before switching files. A failed save must leave the current work available. The patch keeps a version of the file contents it last read or wrote. A save that finds other contents in the file returns `ChangedOnDisk`, and the controls ask whether to replace them or save under another name.
 
 `Edit` groups document changes into undo steps. `TreeWatcher` connects a listener to a value tree for a defined lifetime. `CanvasTree` reads and edits graph data using the names in `CanvasIdentifiers`. `InterfaceIdentifiers` names saved preferences and palette entries. `SymbolStroke` describes a pen stroke independently of the size at which it is drawn.
 

@@ -11,7 +11,9 @@ import :ValueEditor;
 /*
     PatchControls lets the user name, open and save a plugin's work as a patch file. Before
     replacing a patch with unsaved edits, it asks whether to save them. Dismissing the question or
-    failing to save leaves the current patch open.
+    failing to save leaves the current patch open. Save asks for a name while the patch is still
+    untitled and has no file, and asks before replacing a file that holds other contents than the
+    patch last read or wrote, which is how two songs that remember one path keep both patches.
 */
 
 export namespace KitUI
@@ -38,10 +40,13 @@ private:
     void showPatchMenu   ();
     void chooseFileToOpen();
 
-    bool savePatch       (std::function<void()> proceed);
+    bool writePatch      (std::function<void()> proceed, JuceKit::PatchFiles::Replacing replacing);
     bool refuseSharedFile(const juce::File& chosen);
 
-    void saveAs   (std::function<void()> proceed);
+    void savePatch   (std::function<void()> proceed);
+    void askToReplace(std::function<void()> proceed);
+    void saveAs      (std::function<void()> proceed);
+
     void openPatch(const juce::File& chosen);
     void loadPatch(const juce::File& chosen);
 

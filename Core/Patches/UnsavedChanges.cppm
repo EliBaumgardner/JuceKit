@@ -3,10 +3,14 @@ export module JuceKit.Core:UnsavedChanges;
 import "JuceKit/JuceProcessor.h";
 import std;
 
+import :PatchIdentifiers;
+
 /*
     UnsavedChanges tracks whether edits to a document need saving. The application can exclude
     properties that record temporary choices, such as which item is selected. Those changes alone
-    then leave the Save button and the prompt to save untouched.
+    then leave the Save button and the prompt to save untouched. The answer is also written into
+    the record tree, which a saved state carries, so a state saved with unsaved edits still says so
+    when it is restored.
 */
 
 export namespace JuceKit
@@ -26,6 +30,8 @@ public:
     std::atomic<bool> hasChanges { false };
 
     std::vector<juce::Identifier> ignoredProperties;
+
+    juce::ValueTree record;
 
 private:
 
