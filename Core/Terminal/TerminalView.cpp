@@ -55,18 +55,21 @@ bool TerminalView::keyPressed(const juce::KeyPress& key)
 
     const juce::juce_wchar character = key.getTextCharacter();
 
-    const int keyCode = key.getKeyCode();
+    const juce::juce_wchar keyCharacter = static_cast<juce::juce_wchar>(key.getKeyCode());
+    const juce::juce_wchar keyLetter    = juce::CharacterFunctions::toUpperCase(keyCharacter);
 
-    const bool isLetter = keyCode >= 'A' && keyCode <= 'Z';
+    const int clipboardKeysHeld = modifiers.getRawFlags() & clipboardModifiers;
 
-    if (modifiers.isCommandDown()) {
-        if (keyCode == 'C' && hasSelection) {
+    const bool isLetter = keyLetter >= 'A' && keyLetter <= 'Z';
+
+    if (clipboardKeysHeld == clipboardModifiers) {
+        if (keyLetter == 'C' && hasSelection) {
             juce::SystemClipboard::copyTextToClipboard(selectedText());
 
             return true;
         }
 
-        if (keyCode == 'V') {
+        if (keyLetter == 'V') {
             sendText(juce::SystemClipboard::getTextFromClipboard());
 
             return true;
@@ -77,7 +80,7 @@ bool TerminalView::keyPressed(const juce::KeyPress& key)
 
     if (! pressTerminalKey(key)) {
         if (modifiers.isCtrlDown() && isLetter) {
-            const char controlByte = static_cast<char>(keyCode - 'A' + 1);
+            const char controlByte = static_cast<char>(keyLetter - 'A' + 1);
 
             session.emulator.typeText(std::string(1, controlByte));
         }

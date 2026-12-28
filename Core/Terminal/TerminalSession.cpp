@@ -25,15 +25,18 @@ PtySession::StartResult TerminalSession::start(PtySession::Launch launch)
 {
     PtySession::StartResult result = PtySession::StartResult::AlreadyRunning;
 
+    if (pty.running) {
+        return result;
+    }
+
+    pty.stop();
+
+    exited = false;
+
     launch.rows    = emulator.rows;
     launch.columns = emulator.columns;
     result         = pty.start(launch);
 
-    if (result == PtySession::StartResult::AlreadyRunning) {
-        return result;
-    }
-
-    exited = false;
     status = Status::Failed;
 
     if (result == PtySession::StartResult::Started) {
@@ -54,9 +57,19 @@ void TerminalSession::stop()
 {
     pty.stop();
 
-    exited = true;
+    const std::string unreadOutput = pty.takeOutput();
 
-    handleAsyncUpdate();
+    cancelPendingUpdate();
+
+    exited = false;
+
+    if (status == Status::Running) {
+        status = Status::Ended;
+
+        if (onStatusChanged != nullptr) {
+            onStatusChanged();
+        }
+    }
 }
 
 void TerminalSession::sendInput()

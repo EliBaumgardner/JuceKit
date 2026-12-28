@@ -8,7 +8,9 @@ import :TerminalSession;
 /*
     TerminalView displays a terminal session and forwards the user's keystrokes to the running
     program. It reports how many rows and columns fit after a resize so the program and the emulator
-    agree on where lines wrap. Closing the view leaves the session running.
+    agree on where lines wrap. Closing the view leaves the session running. Copy and paste take
+    Command on macOS. Elsewhere they take Control with Shift, because Control alone has to reach
+    the program: Control-C interrupts it.
 */
 
 export namespace KitUI
@@ -53,6 +55,12 @@ public:
     static constexpr int wheelLines = 3;
     static constexpr int keyCount   = 14;
 
+#if JUCE_MAC
+    static constexpr int platformClipboardModifiers = juce::ModifierKeys::commandModifier;
+#else
+    static constexpr int platformClipboardModifiers = juce::ModifierKeys::ctrlModifier | juce::ModifierKeys::shiftModifier;
+#endif
+
     static constexpr char32_t lastCodePoint = 0x10FFFF;
 
     static constexpr float fontHeight     = 12.0f;
@@ -63,6 +71,8 @@ public:
     CellPosition selectionEnd;
 
     int scrollOffset = 0;
+
+    int clipboardModifiers = platformClipboardModifiers;
 
     bool hasSelection = false;
 

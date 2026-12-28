@@ -10,7 +10,8 @@ import :TerminalEmulator;
     TerminalSession owns a running program and the terminal screen that shows its output. Its reader
     thread signals the message thread when bytes arrive. The message thread updates the screen in
     batches so a busy program leaves time for typing and drawing. Closing the view keeps the program
-    running until the session ends.
+    running until the session ends. Stopping drops the output not yet shown, so the session has
+    ended when stop returns and a new program can start at once on a clear screen.
 */
 
 export namespace KitUI
