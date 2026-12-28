@@ -8,7 +8,7 @@ import std;
     CommandFifo carries ordered commands between one writer and one reader. When the reader falls
     behind, a full queue rejects the new command and preserves earlier ones. The writer can detect
     failure immediately and the reader can count missed commands, so an audio callback never has to
-    wait for space.
+    wait for space. A command is plain data: a type whose copy could allocate does not compile.
 */
 
 export namespace JuceKit
@@ -20,6 +20,7 @@ class CommandFifo
 public:
 
     static_assert(Capacity > 0);
+    static_assert(std::is_trivially_copyable_v<Command>, "a command is copied on the audio thread, so copying it must not allocate");
 
     bool push(const Command& command) noexcept [[clang::nonblocking]]
     {

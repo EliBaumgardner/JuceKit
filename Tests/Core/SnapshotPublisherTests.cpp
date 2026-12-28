@@ -6,16 +6,18 @@ import std;
 struct CountedSnapshot
 {
     std::uint64_t generation = 0;
+
+    std::shared_ptr<int> heldWhileAlive = std::make_shared<int>();
 };
 
 TEST_CASE("a snapshot replaced while the audio thread reads it lives until that block ends", "[jucekit][realtime]")
 {
     JuceKit::SnapshotPublisher<CountedSnapshot> publisher;
 
-    std::shared_ptr<CountedSnapshot> first  = std::make_shared<CountedSnapshot>();
-    std::shared_ptr<CountedSnapshot> second = std::make_shared<CountedSnapshot>();
+    std::unique_ptr<CountedSnapshot> first  = std::make_unique<CountedSnapshot>();
+    std::unique_ptr<CountedSnapshot> second = std::make_unique<CountedSnapshot>();
 
-    const std::weak_ptr<CountedSnapshot> firstAlive = first;
+    const std::weak_ptr<int> firstAlive = first->heldWhileAlive;
 
     const CountedSnapshot* const firstAddress = first.get();
 
@@ -41,11 +43,11 @@ TEST_CASE("a snapshot replaced between blocks is released at once and each publi
 {
     JuceKit::SnapshotPublisher<CountedSnapshot> publisher;
 
-    std::shared_ptr<CountedSnapshot> first  = std::make_shared<CountedSnapshot>();
-    std::shared_ptr<CountedSnapshot> second = std::make_shared<CountedSnapshot>();
+    std::unique_ptr<CountedSnapshot> first  = std::make_unique<CountedSnapshot>();
+    std::unique_ptr<CountedSnapshot> second = std::make_unique<CountedSnapshot>();
 
-    const std::weak_ptr<CountedSnapshot> firstAlive  = first;
-    const std::weak_ptr<CountedSnapshot> secondAlive = second;
+    const std::weak_ptr<int> firstAlive  = first->heldWhileAlive;
+    const std::weak_ptr<int> secondAlive = second->heldWhileAlive;
 
     publisher.publish(std::move(first));
 

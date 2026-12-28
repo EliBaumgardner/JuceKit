@@ -7,8 +7,9 @@ import std;
     SnapshotPublisher lets the audio thread read one complete version of a data set for an entire
     block. The message thread assigns each new version a generation number so playback can recognise
     a replacement. If a block is still reading the old version, the publisher holds it until the
-    block ends and releases it on the message thread. Keep published data unchanged and use its
-    audio pointer only within the block.
+    block ends and releases it on the message thread. Publishing takes the version over for good,
+    so no caller can change it afterwards, and `published` shows the version in force without
+    letting it be replaced. Use the audio pointer only within the block.
 */
 
 export namespace JuceKit
@@ -38,13 +39,15 @@ public:
         blockEpoch.fetch_add(1, std::memory_order_seq_cst);
     }
 
-    void publish(std::shared_ptr<Snapshot> snapshot)
+    void publish(std::unique_ptr<Snapshot> snapshot)
     {
         static_assert(std::atomic<const Snapshot*>::is_always_lock_free, "the audio thread must be able to read the snapshot without a lock");
 
         snapshot->generation = ++snapshotGeneration;
 
-        replacePublished(std::move(snapshot));
+        std::shared_ptr<const Snapshot> finished = std::move(snapshot);
+
+        replacePublished(std::move(finished));
     }
 
     void withdraw()
@@ -82,7 +85,7 @@ public:
         const Snapshot* const snapshot;
     };
 
-    std::shared_ptr<const Snapshot> published;
+    const std::shared_ptr<const Snapshot>& published { inForce };
 
 private:
 
@@ -90,7 +93,7 @@ private:
     {
         const Snapshot* const raw = snapshot.get();
 
-        std::shared_ptr<const Snapshot> retired = std::exchange(published, std::move(snapshot));
+        std::shared_ptr<const Snapshot> retired = std::exchange(inForce, std::move(snapshot));
 
         currentSnapshot.store(raw, std::memory_order_seq_cst);
 
@@ -127,6 +130,8 @@ private:
     std::atomic<std::uint64_t>   blockEpoch      { 0 };
 
     std::vector<RetiredSnapshot> retiredSnapshots;
+
+    std::shared_ptr<const Snapshot> inForce;
 
     std::uint64_t snapshotGeneration = 0;
 };

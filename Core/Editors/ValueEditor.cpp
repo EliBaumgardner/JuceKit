@@ -226,7 +226,10 @@ void ValueEditor::beginEditing(bool selectAllText)
 
     textEditor->setVisible(true);
     textEditor->setText(format->text(binding, TextPurpose::Editing), juce::dontSendNotification);
-    textEditor->grabKeyboardFocus();
+
+    if (textEditor->isShowing()) {
+        textEditor->grabKeyboardFocus();
+    }
 
     if (selectAllText) {
         textEditor->selectAll();
@@ -272,6 +275,10 @@ void ValueEditor::commitText(const juce::String& enteredText)
     }
 
     repaint();
+
+    if (onValueEntered) {
+        onValueEntered();
+    }
 }
 
 void ValueEditor::commitValue()
@@ -299,6 +306,10 @@ void ValueEditor::commitValue()
 
         for (size_t secondaryIndex = 0; secondaryIndex < secondaryValues.size() && secondaryIndex < parsed.secondaries.size(); ++secondaryIndex) {
             secondaryValues[secondaryIndex].setValue(parsed.secondaries[secondaryIndex]);
+        }
+
+        if (onValueEntered) {
+            onValueEntered();
         }
     }
 
@@ -331,9 +342,16 @@ void ValueEditor::mouseDrag(const juce::MouseEvent& event)
     }
 
     const double smallestStep = std::pow(10.0, -format->decimalPlaces);
-    const int    scrubSteps   = -event.getOffsetFromDragStart().y / pixelsPerScrubStep;
 
-    setNumericValue(scrubStartValue + scrubSteps * smallestStep);
+    const int scrubSteps = -event.getOffsetFromDragStart().y / pixelsPerScrubStep;
+
+    const double scrubbedValue = scrubStartValue + scrubSteps * smallestStep;
+
+    setNumericValue(scrubbedValue);
+
+    if (onValueEntered) {
+        onValueEntered();
+    }
 }
 
 void ValueEditor::mouseWheelMove(const juce::MouseEvent& event, const juce::MouseWheelDetails& wheel)
@@ -360,7 +378,13 @@ void ValueEditor::mouseWheelMove(const juce::MouseEvent& event, const juce::Mous
         undoManager.beginNewTransaction();
     }
 
-    setNumericValue(static_cast<double>(boundValue.getValue()) + step);
+    const double steppedValue = static_cast<double>(boundValue.getValue()) + step;
+
+    setNumericValue(steppedValue);
+
+    if (onValueEntered) {
+        onValueEntered();
+    }
 }
 
 void ValueEditor::valueChanged(juce::Value&)

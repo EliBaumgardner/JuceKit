@@ -9,7 +9,10 @@ import :ValueFormat;
 /*
     ValueEditor lets the user change a value in place. Its format determines how to display and
     interpret the text. When the field is bound to a document property, undo and edits made
-    elsewhere also update the field.
+    elsewhere also update the field. A handler that writes to the document belongs on
+    `onValueEntered`, which runs only after the user changed the value here by typing, dragging
+    or the wheel. `onValueChange` also runs when the field merely shows a value that changed
+    elsewhere, and writing from it would turn every undo or load into a new edit.
 */
 
 export namespace KitUI
@@ -71,6 +74,7 @@ public:
     static constexpr float  underlineOffsetRatio     = 0.55f;
 
     std::function<void()> onValueChange;
+    std::function<void()> onValueEntered;
     std::function<void()> onEditFinished;
 
     std::unique_ptr<juce::TextEditor> textEditor;

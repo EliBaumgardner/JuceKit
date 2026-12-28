@@ -7,7 +7,9 @@ import std;
     ColourSelector lets the user pick a colour or recall one from a palette of presets. It reports
     the chosen colour to the application, which decides whether the change belongs to the current
     document or to the user's interface preferences. A preset slot is added to the saved presets
-    only when a colour is stored in it, so opening the picker never changes a document.
+    only when a colour is stored in it, so opening the picker never changes a document. A swatch
+    bound to a document property follows it, so after an undone pick it shows the colour the
+    document has again.
 */
 
 export namespace KitUI
@@ -72,22 +74,31 @@ private:
     juce::UndoManager& undoManager;
 };
 
-class ColourSelector : public juce::Component, public juce::SettableTooltipClient
+class ColourSelector : public juce::Component, public juce::SettableTooltipClient, public juce::Value::Listener
 {
 public:
 
     ColourSelector(juce::ValueTree colourPresets, juce::UndoManager& undoManager);
+    ~ColourSelector() override;
 
     void paint(juce::Graphics& graphics) override;
 
+    void bindColour(juce::ValueTree tree, const juce::Identifier& propertyID, juce::Colour colourWhenUnset);
+
     void mouseDown(const juce::MouseEvent& event) override;
+
+    void valueChanged(juce::Value&) override;
 
     enum class Shape { Square, Circle };
 
     std::function<void(juce::Colour)> onColourPicked;
 
-    juce::Colour colour = juce::Colours::white;
-    Shape        shape  = Shape::Square;
+    juce::Value boundColour;
+
+    juce::Colour colour      = juce::Colours::white;
+    juce::Colour unsetColour = juce::Colours::white;
+
+    Shape shape = Shape::Square;
 
     ColourPicker                      picker;
     std::unique_ptr<juce::CallOutBox> pickerBox;

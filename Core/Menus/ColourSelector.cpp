@@ -268,6 +268,11 @@ ColourSelector::ColourSelector(juce::ValueTree colourPresets, juce::UndoManager&
     };
 }
 
+ColourSelector::~ColourSelector()
+{
+    boundColour.removeListener(this);
+}
+
 void ColourSelector::paint(juce::Graphics& graphics)
 {
     const Theme& theme   = CustomLookAndFeel::get(*this);
@@ -304,6 +309,19 @@ void ColourSelector::paint(juce::Graphics& graphics)
     }
 }
 
+void ColourSelector::bindColour(juce::ValueTree tree, const juce::Identifier& propertyID, juce::Colour colourWhenUnset)
+{
+    boundColour.removeListener(this);
+
+    unsetColour = colourWhenUnset;
+
+    boundColour.referTo(tree.getPropertyAsValue(propertyID, nullptr, true));
+
+    boundColour.addListener(this);
+
+    valueChanged(boundColour);
+}
+
 void ColourSelector::mouseDown(const juce::MouseEvent&)
 {
     picker.setSize(ColourPicker::pickerWidth, juce::roundToInt(ColourPicker::pickerWidth * ColourPicker::heightToWidthRatio));
@@ -315,6 +333,19 @@ void ColourSelector::mouseDown(const juce::MouseEvent&)
     pickerBox->setLookAndFeel(&getLookAndFeel());
 
     pickerBox->enterModalState(true);
+}
+
+void ColourSelector::valueChanged(juce::Value&)
+{
+    const juce::String colourText = boundColour.toString();
+
+    colour = unsetColour;
+
+    if (colourText.isNotEmpty()) {
+        colour = juce::Colour::fromString(colourText);
+    }
+
+    repaint();
 }
 
 }
