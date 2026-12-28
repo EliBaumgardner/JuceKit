@@ -52,9 +52,11 @@ void RecentPatches::record(const juce::File& patchFile) const
         return;
     }
 
+    const juce::MemoryBlock keptBytes(keptList.toRawUTF8(), keptList.getNumBytesAsUTF8());
+
     listFile.getParentDirectory().createDirectory();
 
-    listFile.replaceWithText(keptList);
+    std::ignore = replaceFile(listFile, keptBytes);
 }
 
 }

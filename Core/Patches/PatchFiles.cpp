@@ -77,7 +77,7 @@ bool PatchFiles::write(const juce::MemoryBlock& state)
         return false;
     }
 
-    if (! patchFile.replaceWithData(state.getData(), state.getSize())) {
+    if (! replaceFile(patchFile, state)) {
         return false;
     }
 
