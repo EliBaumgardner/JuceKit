@@ -14,6 +14,9 @@ import :ValueEditor;
     failing to save leaves the current patch open. Save asks for a name while the patch is still
     untitled and has no file, and asks before replacing a file that holds other contents than the
     patch last read or wrote, which is how two songs that remember one path keep both patches.
+    Save as keeps a name that already ends in the patch extension, and when it had to add the
+    extension it asks before replacing a file of that name, which the system's own question never
+    saw. An opened file becomes the patch's file whatever path is stored inside it.
 */
 
 export namespace KitUI
@@ -43,9 +46,11 @@ private:
     bool writePatch      (std::function<void()> proceed, JuceKit::PatchFiles::Replacing replacing);
     bool refuseSharedFile(const juce::File& chosen);
 
-    void savePatch   (std::function<void()> proceed);
-    void askToReplace(std::function<void()> proceed);
-    void saveAs      (std::function<void()> proceed);
+    void savePatch       (std::function<void()> proceed);
+    void askToReplace    (std::function<void()> proceed);
+    void saveAs          (std::function<void()> proceed);
+    void saveToFile      (const juce::File& savedFile, std::function<void()> proceed);
+    void askToReplaceFile(const juce::File& savedFile, std::function<void()> proceed);
 
     void openPatch(const juce::File& chosen);
     void loadPatch(const juce::File& chosen);

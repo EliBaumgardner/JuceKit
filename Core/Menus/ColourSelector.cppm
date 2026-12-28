@@ -6,7 +6,8 @@ import std;
 /*
     ColourSelector lets the user pick a colour or recall one from a palette of presets. It reports
     the chosen colour to the application, which decides whether the change belongs to the current
-    document or to the user's interface preferences.
+    document or to the user's interface preferences. A preset slot is added to the saved presets
+    only when a colour is stored in it, so opening the picker never changes a document.
 */
 
 export namespace KitUI

@@ -124,15 +124,9 @@ void ColourPicker::renderSaturationBrightnessImage()
 
 void ColourPicker::showColour(juce::Colour colour)
 {
-    juce::ValueTree presets = colourPresets;
-
     originalColour = colour;
 
     colour.getHSB(hue, saturation, brightness);
-
-    while (presets.getNumChildren() < presetCount) {
-        presets.appendChild(juce::ValueTree(JuceKit::InterfaceIdentifiers::ColourPreset), nullptr);
-    }
 
     renderSaturationBrightnessImage();
     repaint();
@@ -164,8 +158,13 @@ void ColourPicker::mouseDown(const juce::MouseEvent& event)
     }
 
     if (presetArea.contains(position)) {
-        const int       presetIndex = juce::jlimit(0, presetCount - 1, (position.x - presetArea.getX()) * presetCount / presetArea.getWidth());
-        juce::ValueTree preset      = presets.getChild(presetIndex);
+        const int presetIndex = juce::jlimit(0, presetCount - 1, (position.x - presetArea.getX()) * presetCount / presetArea.getWidth());
+
+        while (presets.getNumChildren() <= presetIndex) {
+            presets.appendChild(juce::ValueTree(JuceKit::InterfaceIdentifiers::ColourPreset), nullptr);
+        }
+
+        juce::ValueTree preset = presets.getChild(presetIndex);
 
         if (event.mods.isPopupMenu() || ! preset.hasProperty(JuceKit::InterfaceIdentifiers::PresetColour)) {
             preset.setProperty(JuceKit::InterfaceIdentifiers::PresetColour, currentColour.toString(), nullptr);

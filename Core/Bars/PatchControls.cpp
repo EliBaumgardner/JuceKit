@@ -275,25 +275,64 @@ void PatchControls::saveAs(std::function<void()> proceed)
 
     fileChooser = std::make_unique<juce::FileChooser>("Save patch as", currentFile, "*" + patchFiles.patchExtension);
 
-    fileChooser->launchAsync(chooserFlags, [this, currentFile, proceed](const juce::FileChooser& chooser) {
+    fileChooser->launchAsync(chooserFlags, [this, proceed](const juce::FileChooser& chooser) {
         const juce::File chosen = chooser.getResult();
+
+        const juce::String extendedPath = chosen.getFullPathName() + patchFiles.patchExtension;
+
+        juce::File savedFile = chosen;
 
         if (chosen == juce::File()) {
             return;
         }
 
-        const juce::File savedFile = chosen.withFileExtension(patchFiles.patchExtension);
+        if (! chosen.hasFileExtension(patchFiles.patchExtension)) {
+            savedFile = juce::File(extendedPath);
+        }
 
-        if (refuseSharedFile(savedFile)) {
+        if (savedFile != chosen && savedFile.exists()) {
+            askToReplaceFile(savedFile, proceed);
+
             return;
         }
 
-        patchFiles.setCurrentFile(savedFile);
+        saveToFile(savedFile, proceed);
+    });
+}
 
-        if (! writePatch(proceed, JuceKit::PatchFiles::Replacing::AnyVersion)) {
-            patchFiles.setCurrentFile(currentFile);
+void PatchControls::saveToFile(const juce::File& savedFile, std::function<void()> proceed)
+{
+    const juce::File currentFile = patchFiles.currentFile();
+
+    if (refuseSharedFile(savedFile)) {
+        return;
+    }
+
+    patchFiles.setCurrentFile(savedFile);
+
+    if (! writePatch(proceed, JuceKit::PatchFiles::Replacing::AnyVersion)) {
+        patchFiles.setCurrentFile(currentFile);
+    }
+}
+
+void PatchControls::askToReplaceFile(const juce::File& savedFile, std::function<void()> proceed)
+{
+    const juce::Component::SafePointer<PatchControls> safeThis(this);
+
+    Dialog dialog;
+
+    dialog.title   = "Replace patch?";
+    dialog.message = savedFile.getFileName() + " already exists. Replace it with this patch?";
+
+    dialog.addButton("Replace", [safeThis, savedFile, proceed]() {
+        if (safeThis != nullptr) {
+            safeThis->saveToFile(savedFile, proceed);
         }
     });
+
+    dialog.addButton("Cancel", nullptr);
+
+    dialog.show(*this);
 }
 
 void PatchControls::openPatch(const juce::File& chosen)
@@ -313,7 +352,7 @@ void PatchControls::loadPatch(const juce::File& chosen)
         return;
     }
 
-    const juce::String loadError = patchStore.loadPatchData(incomingState);
+    const juce::String loadError = patchStore.loadPatchData(incomingState, chosen);
 
     if (loadError.isNotEmpty()) {
         Dialog::showNotice(*this, "Could not open patch", loadError);
