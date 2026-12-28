@@ -66,6 +66,7 @@ HEADER_IMPORT = re.compile(r'^[^\S\n]*(?:export[^\S\n]+)?import[^\S\n]*(?:"([^"\
 MODULE = re.compile(r'^[^\S\n]*(export[^\S\n]+)?module[^\S\n]+([\w.]+)(?:[^\S\n]*:[^\S\n]*(\w+))?[^\S\n]*;')
 IMPORT = re.compile(r'^[^\S\n]*(export[^\S\n]+)?import[^\S\n]+(?:([\w.]+)|:[^\S\n]*(\w+))[^\S\n]*;')
 QUALIFIED_NAME = re.compile(r'(?<![\w:])(?:::)?([A-Za-z_]\w*::[A-Za-z_]\w*)')
+OPENED_NAMESPACE = re.compile(r'\b(?:using\s+namespace|namespace\s+\w+\s*=)\s*(?:::)?([A-Za-z_]\w*)\s*;')
 STRING = re.compile(r'"(?:[^"\\\n]|\\.)*"')
 LIBRARY_HEADERS = "JuceKit/"
 EXPORTED_NAME = re.compile(r'\bexport[^\S\n]+(?:class|struct|union|enum(?:[^\S\n]+class)?|using|namespace)[^\S\n]+(\w+)\b(?![^\S\n]*;)')
@@ -496,7 +497,9 @@ def qualified_uses(lines, rules):
         if rule is None or not any("::" in prefix for prefix in rule["deny"]):
             continue
         for line, line_number in source_lines:
-            for name in QUALIFIED_NAME.findall(STRING.sub('""', line)):
+            code = STRING.sub('""', line)
+            opened = [name + "::" for name in OPENED_NAMESPACE.findall(code)]
+            for name in [*QUALIFIED_NAME.findall(code), *opened]:
                 yield {"source": source, "line": line_number, "target": name}
 
 

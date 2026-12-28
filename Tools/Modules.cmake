@@ -15,14 +15,20 @@
 # every file that imports or declares a module, and Clang's -fmodules-reduced-bmi.
 #
 # JUCEKIT_WARNINGS are the warnings for a project's own files, which Plugin.cmake gives a plugin's
-# modules and Tests.cmake a test program's files.
+# modules and Tests.cmake a test program's files. Three of them stop the build, because each is a
+# fault and not a matter of style: a switch that misses a value of its enum, an expression whose
+# value is dropped, and a function that can end without returning its value.
+#
+# A file under a module's folder whose module line names a module no jucekit_module call builds,
+# such as a misspelt one, is compiled into nothing. Configuring says so with a warning.
 
 include_guard(GLOBAL)
 
 if(MSVC)
     set(JUCEKIT_WARNINGS /W4 CACHE INTERNAL "Warnings for a project's own files")
 else()
-    set(JUCEKIT_WARNINGS -Wall -Wextra -Wno-unused-parameter CACHE INTERNAL "Warnings for a project's own files")
+    set(JUCEKIT_WARNINGS -Wall -Wextra -Wno-unused-parameter -Werror=switch -Werror=unused-value -Werror=return-type
+            CACHE INTERNAL "Warnings for a project's own files")
 endif()
 
 if(CMAKE_CXX_COMPILER_ID STREQUAL "Clang" AND CMAKE_CXX_COMPILER_VERSION VERSION_LESS 23)
@@ -137,8 +143,12 @@ function(jucekit_module target)
         file(STRINGS "${file}" declaration LIMIT_COUNT 1
                 REGEX "^[ \t]*(export[ \t]+)?module[ \t]+[A-Za-z0-9_.]+[ \t]*(:[ \t]*[A-Za-z0-9_]+)?[ \t]*;")
         if(NOT declaration MATCHES "^[ \t]*(export[ \t]+)?module[ \t]+${name}[ \t]*(:[ \t]*([A-Za-z0-9_]+))?[ \t]*\\\\?;")
+            if(declaration)
+                set_property(GLOBAL APPEND PROPERTY JUCEKIT_MODULE_FILES_PASSED "${file}")
+            endif()
             continue()
         endif()
+        set_property(GLOBAL APPEND PROPERTY JUCEKIT_MODULE_FILES_TAKEN "${file}")
         if(CMAKE_MATCH_1 AND NOT CMAKE_MATCH_3)
             message(FATAL_ERROR "${file} declares `export module ${module_MODULE};`, which JuceKit writes. "
                     "Delete the file if it only exports the module's parts. If it declares anything of its own, name it as a part: `export module ${module_MODULE}:<Part>;`.")
@@ -170,6 +180,26 @@ function(jucekit_module target)
     endif()
     jucekit_reduced_interfaces(${target} "${implementations};${interfaces};${primary}")
     set_target_properties(${target} PROPERTIES CXX_SCAN_FOR_MODULES ON JUCEKIT_MODULE TRUE)
+
+    get_property(reported GLOBAL PROPERTY JUCEKIT_MODULE_FILES_REPORTED)
+    if(NOT reported)
+        set_property(GLOBAL PROPERTY JUCEKIT_MODULE_FILES_REPORTED TRUE)
+        cmake_language(DEFER DIRECTORY "${CMAKE_SOURCE_DIR}" CALL jucekit_report_module_files_left_out)
+    endif()
+endfunction()
+
+# Runs once, when the whole project has been read: a file one module passed over may belong to
+# another module in the same folder, so only then is it known that no module took it.
+function(jucekit_report_module_files_left_out)
+    get_property(passed GLOBAL PROPERTY JUCEKIT_MODULE_FILES_PASSED)
+    get_property(taken GLOBAL PROPERTY JUCEKIT_MODULE_FILES_TAKEN)
+    list(REMOVE_DUPLICATES passed)
+    foreach(file IN LISTS passed)
+        if(NOT file IN_LIST taken)
+            message(WARNING "${file} is in no build: its module line names a module that no jucekit_module call builds. "
+                    "Correct the name, or move the file out of the module's folder.")
+        endif()
+    endforeach()
 endfunction()
 
 # Clang's -fmodules-reduced-bmi goes on each file, not on the target: CMake 4.5 compiles a module

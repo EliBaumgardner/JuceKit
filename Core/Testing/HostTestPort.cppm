@@ -1,6 +1,7 @@
 export module JuceKit.Core:HostTestPort;
 
 import "JuceKit/JuceProcessor.h";
+import "JuceKit/TrustedNonblocking.h";
 import std;
 
 /*
@@ -39,10 +40,10 @@ public:
         void recordBlock(int blockSize, double bpm) noexcept [[clang::nonblocking]]
         {
             if constexpr (listensInThisBuild) {
-                lastBlockSize.store(blockSize);
-                hostBpm      .store(bpm);
+                TRUSTED_NONBLOCKING(lastBlockSize.store(blockSize));
+                TRUSTED_NONBLOCKING(hostBpm.store(bpm));
 
-                blocksProcessed.fetch_add(1);
+                TRUSTED_NONBLOCKING(blocksProcessed.fetch_add(1));
             }
         }
 

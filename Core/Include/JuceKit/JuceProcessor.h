@@ -16,7 +16,9 @@ import std;
 #endif
 
 /*
-    JuceProcessor.h supplies the JUCE audio, data and graphics types used by a processor without
-    importing window controls. The header unit also supplies JUCE macros. Place the import before
-    any platform check that uses them, or the compiler can silently skip the platform's code.
+    JuceProcessor.h supplies the JUCE audio, data and graphics types a processor uses. JUCE's
+    audio processor module includes its window modules, so their classes can be named after this
+    import too: a project keeps them out of its processor by denying their names in the layer
+    check. The header unit also supplies JUCE macros. Place the import before any platform check
+    that uses them, or the compiler can silently skip the platform's code.
 */

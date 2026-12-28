@@ -284,11 +284,15 @@ class LayerTests(unittest.TestCase):
         self.write("Second/B.cppm", "export module App.Second;\nimport Kit.Core;\nimport \"JuceKit/JuceProcessor.h\";\n"
                                     "import \"JuceKit/JuceInterface.h\";\nauto id = KitUI::Ids::Name;\nKitUI::Button* button;\n"
                                     "// KitUI::Comment\nauto text = \"KitUI::Text\";\n")
+        self.write("Second/C.cpp", "module App.Second;\nusing namespace KitUI;\nButton* button;\n")
+        self.write("Second/D.cpp", "module App.Second;\nnamespace Controls = ::KitUI;\nusing namespace std;\n")
         result = json.loads(self.command("--json", "--check", expected=1).stdout)
         self.assertEqual(result["external_violations"], [
             {"source": "First/A.cppm", "line": 2, "target": "Kit.Core"},
             {"source": "Second/B.cppm", "line": 4, "target": "JuceKit/JuceInterface.h"},
             {"source": "Second/B.cppm", "line": 6, "target": "KitUI::Button"},
+            {"source": "Second/C.cpp", "line": 2, "target": "KitUI::"},
+            {"source": "Second/D.cpp", "line": 2, "target": "KitUI::"},
         ])
 
     def test_implementation_units_repeat_no_import_of_their_module(self):

@@ -23,6 +23,11 @@ endif()
 # Only the module is scanned for imports; JUCE is plain headers and sources.
 set(CMAKE_CXX_SCAN_FOR_MODULES OFF)
 
+# In a Debug build libc++ checks an index into a span, array, vector or string and the value read
+# from an optional, and stops the program on a wrong one. Set before JUCE is added so that every
+# file of the build agrees on it.
+add_compile_definitions($<$<CONFIG:Debug>:_LIBCPP_HARDENING_MODE=_LIBCPP_HARDENING_MODE_EXTENSIVE>)
+
 add_subdirectory("${JUCEKIT_JUCE}" "${CMAKE_BINARY_DIR}/JUCE")
 
 include(Tools/JuceKit.cmake)

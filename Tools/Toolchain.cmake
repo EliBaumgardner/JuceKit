@@ -85,14 +85,25 @@ elseif(CMAKE_HOST_UNIX)
         if(NOT compiler)
             message(FATAL_ERROR "No clang++ found: install LLVM Clang 23 or later with libc++, or set LLVM_ROOT to an LLVM install.")
         endif()
-        string(REGEX REPLACE "\\+\\+(-[0-9]+)?$" "\\1" clang "${compiler}")
-        set(CMAKE_C_COMPILER   "${clang}")
         set(CMAKE_CXX_COMPILER "${compiler}")
         cmake_path(GET compiler PARENT_PATH compiler_directory)
         if(EXISTS "${compiler_directory}/llvm-ar")
             set(CMAKE_AR     "${compiler_directory}/llvm-ar"     CACHE FILEPATH "Archiver for the LLVM bitcode a Release build makes")
             set(CMAKE_RANLIB "${compiler_directory}/llvm-ranlib" CACHE FILEPATH "Index writer for those archives")
         endif()
+    endif()
+
+    # The C compiler is the clang beside the C++ compiler, also when the caller named the C++
+    # compiler: CMake would otherwise take /usr/bin/cc, usually GCC, which refuses the
+    # -stdlib=libc++ of the link flags below. The name is rewritten as text, clang++-23 to clang-23
+    # and clang++ to clang, since CMake 3.28 stops on a regular expression whose optional group
+    # matched nothing.
+    if(NOT DEFINED CMAKE_C_COMPILER)
+        cmake_path(GET compiler FILENAME compiler_name)
+        string(REPLACE "clang++" "clang" c_compiler_name "${compiler_name}")
+        set(clang "${compiler}")
+        cmake_path(REPLACE_FILENAME clang "${c_compiler_name}")
+        set(CMAKE_C_COMPILER "${clang}")
     endif()
 
     set(CMAKE_CXX_FLAGS_INIT "-stdlib=libc++")

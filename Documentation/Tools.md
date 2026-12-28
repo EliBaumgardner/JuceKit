@@ -241,7 +241,7 @@ To use only the checks, include `Tools/Checks.cmake` on its own; `JuceKit.json` 
 
 - `roots`: the folders to check. `Source` when left out. A folder is named by its path inside a root, so `Source/Core` is `Core`.
 - `testRoots`: the folders of tests, checked in the same tree as `roots`, so two test folders that depend on each other fail the check. Their files may use `testOnly` names and make `confined` calls. `--tests <folder>` names one on the command line.
-- `external`: for each folder, what it may not use, with `allow` for exceptions. An entry is the start of a library header's path, of a library module's name or of a qualified name, such as `KitUI::`. A header that a folder reaches through an imported header counts as used.
+- `external`: for each folder, what it may not use, with `allow` for exceptions. An entry is the start of a library header's path, of a library module's name or of a qualified name, such as `KitUI::`. A folder denied a namespace's names is also denied `using namespace` on it and a namespace alias for it, which would let every later name go unqualified. A header that a folder reaches through an imported header counts as used.
 - `confined`: the text of a call and the only folders that may make it. Every other folder has to go through what those folders offer.
 - `testOnly`: partitions that a module offers only for its tests. Any other folder that uses a type, function or variable one of them exports fails the check.
 
