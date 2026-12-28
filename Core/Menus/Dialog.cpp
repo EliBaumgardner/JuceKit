@@ -226,7 +226,7 @@ bool Dialog::Panel::keyPressed(const juce::KeyPress& key)
         return true;
     }
 
-    return false;
+    return ! key.isKeyCode(juce::KeyPress::tabKey);
 }
 
 }

@@ -6,7 +6,9 @@ import std;
 /*
     PanZoom calculates the scale and offset for drawing a document in a scrollable view. When the
     user zooms around the pointer, it adjusts the offset so the same point in the document stays
-    under the pointer.
+    under the pointer. A wheel move pans the document by what the system reports, as a list does,
+    so the canvas follows the system's scrolling direction. Zooming undoes a reversed direction,
+    so turning the wheel one way always zooms in.
 */
 
 export namespace KitUI

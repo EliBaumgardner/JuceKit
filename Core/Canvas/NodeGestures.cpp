@@ -77,6 +77,8 @@ void NodeGestures::finishArrowHeadDrag()
     arrowHeadNode = nullptr;
     isDragStart   = true;
 
+    canvas.hideGrid();
+
     canvas.arrowManager.endNodeDrag();
 
     if (headNode == nullptr) {

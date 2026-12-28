@@ -1,5 +1,6 @@
 module JuceKit.Core;
 
+import "JuceKit/JuceInterface.h";
 import "KitUIFonts.h";
 
 namespace KitUI
@@ -35,6 +36,21 @@ void CustomLookAndFeel::applyThemeColour(juce::Colour themeColour)
     setColour(juce::CodeEditorComponent::defaultTextColourId, textColour);
     setColour(juce::CodeEditorComponent::highlightColourId,   accentColour.withAlpha(codeSelectionAlpha));
     setColour(juce::CodeEditorComponent::lineNumberTextId,    lineNumberColour);
+}
+
+CustomLookAndFeel& CustomLookAndFeel::get(const juce::Component& component)
+{
+    auto* const installed = dynamic_cast<CustomLookAndFeel*>(&component.getLookAndFeel());
+
+    jassert(installed != nullptr);
+
+    if (installed == nullptr) {
+        static CustomLookAndFeel fallback;
+
+        return fallback;
+    }
+
+    return *installed;
 }
 
 void CustomLookAndFeel::drawScrollbar(juce::Graphics& graphics, juce::ScrollBar&, int x, int y, int width, int height,

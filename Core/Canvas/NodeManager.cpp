@@ -87,6 +87,10 @@ void NodeManager::remove(int nodeId)
         return;
     }
 
+    if (node->isSelected) {
+        node->setSelectVisual(false);
+    }
+
     canvas.nodeRemoving(*node);
 
     canvas.arrowManager.removeForNode(node);
@@ -96,6 +100,8 @@ void NodeManager::remove(int nodeId)
 
 void NodeManager::clear()
 {
+    clearAll();
+
     for (auto& [nodeId, node] : nodes) {
         canvas.removeChildComponent(node.get());
     }

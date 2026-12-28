@@ -6,7 +6,9 @@ import std;
 /*
     NodeManager owns the component for each node on the canvas and finds it by the node's document
     ID. When undo brings back a deleted node, arrows may already point to that ID. The manager
-    reconnects those incoming arrows as well as the restored node's own outgoing arrows.
+    reconnects those incoming arrows as well as the restored node's own outgoing arrows. A node
+    that is removed, alone or with the whole canvas, is deselected first, so a panel that shows the
+    selected node hears that it is gone instead of going on editing it.
 */
 
 export namespace KitUI

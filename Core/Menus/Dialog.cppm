@@ -8,9 +8,10 @@ import :IconButton;
 /*
     Dialog presents a question or notice over the current window. Return chooses the first button.
     Escape and the close button dismiss the dialog without running a choice, so closing a request to
-    discard changes leaves the document intact. The component the dialog covers owns its panel, so
-    a window that closes while a dialog is open takes the dialog with it instead of leaving it
-    behind.
+    discard changes leaves the document intact. The dialog takes every other key except Tab, which
+    still moves between its buttons, so a key typed while it is open never edits what lies behind
+    it. The component the dialog covers owns its panel, so a window that closes while a dialog is
+    open takes the dialog with it instead of leaving it behind.
 */
 
 export namespace KitUI

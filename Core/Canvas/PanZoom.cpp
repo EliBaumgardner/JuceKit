@@ -11,23 +11,21 @@ PanZoom::PanZoom(float minimumZoom, float maximumZoom)
 
 void PanZoom::scroll(const juce::MouseWheelDetails& wheel, bool zooming, juce::Point<float> pivot)
 {
-    float scrollX = wheel.deltaX;
-    float scrollY = wheel.deltaY;
+    float turnedY = wheel.deltaY;
 
     if (wheel.isReversed) {
-        scrollX = -wheel.deltaX;
-        scrollY = -wheel.deltaY;
+        turnedY = -wheel.deltaY;
     }
 
     if (zooming) {
-        const float zoomFactor = 1.0f + scrollY * wheelZoomStep;
+        const float zoomFactor = 1.0f + turnedY * wheelZoomStep;
 
         zoomBy(zoomFactor, pivot);
         return;
     }
 
-    translation.x -= scrollX * wheelScrollDistance;
-    translation.y -= scrollY * wheelScrollDistance;
+    translation.x += wheel.deltaX * wheelScrollDistance;
+    translation.y += wheel.deltaY * wheelScrollDistance;
 }
 
 void PanZoom::zoomBy(float factor, juce::Point<float> pivot)

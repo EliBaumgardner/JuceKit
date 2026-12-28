@@ -13,7 +13,9 @@ import :Visuals;
     CustomLookAndFeel gives KitUI controls and graph elements a consistent appearance. Components
     describe what to draw, such as a node's shape and selection, and the renderer applies the
     window's theme. Install it on the window before child components ask for it, since an unattached
-    child can inherit JUCE's default renderer instead.
+    child can inherit JUCE's default renderer instead. A component that asks while it has JUCE's
+    renderer fails an assertion and is given a shared theme in the default colours, so a release
+    build draws it wrongly instead of crashing.
 */
 
 export namespace KitUI
@@ -27,14 +29,7 @@ public:
 
     void applyThemeColour(juce::Colour themeColour);
 
-    static CustomLookAndFeel& get(const juce::Component& component)
-    {
-        juce::LookAndFeel& installed = component.getLookAndFeel();
-
-        jassert(dynamic_cast<CustomLookAndFeel*>(&installed) != nullptr);
-
-        return static_cast<CustomLookAndFeel&>(installed);
-    }
+    static CustomLookAndFeel& get(const juce::Component& component);
 
     void drawPopupMenuBackgroundWithOptions(juce::Graphics& graphics, int width, int height, const juce::PopupMenu::Options& options) override;
     void drawResizableFrame                (juce::Graphics& graphics, int width, int height, const juce::BorderSize<int>& border) override;
