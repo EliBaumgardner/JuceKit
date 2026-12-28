@@ -74,6 +74,8 @@ void NodeManager::add(int nodeId)
     connectIncomingArrows(nodeId, childNode);
     connectOutgoingArrows(nodeChildTree, childNode);
 
+    canvas.arrowManager.rebuildDanglingForNode(nodeId);
+
     canvas.nodeAdded(*childNode);
 }
 
