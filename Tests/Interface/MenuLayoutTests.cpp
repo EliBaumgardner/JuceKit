@@ -111,6 +111,7 @@ TEST_CASE("clicking a live toggle runs its action and leaves the menu open, with
 
     CHECK(chosen == 2);
     CHECK(juce::PopupMenu::dismissAllActiveMenus());
+    CHECK(JuceKit::MessageLoop::pumpUntil([&topLevel]() { return topLevel.getNumChildComponents() == 1; }));
 
     topLevel.setLookAndFeel(nullptr);
 }

@@ -8,7 +8,9 @@ import :IconButton;
 /*
     Dialog presents a question or notice over the current window. Return chooses the first button.
     Escape and the close button dismiss the dialog without running a choice, so closing a request to
-    discard changes leaves the document intact.
+    discard changes leaves the document intact. The component the dialog covers owns its panel, so
+    a window that closes while a dialog is open takes the dialog with it instead of leaving it
+    behind.
 */
 
 export namespace KitUI
@@ -36,6 +38,10 @@ public:
     juce::String message;
 
 private:
+
+    class Panel;
+
+    Panel& openPanel(juce::Component& host) const;
 
     class Panel : public juce::Component
     {
@@ -69,6 +75,13 @@ private:
         static constexpr int dismissedResult   = 0;
         static constexpr int firstButtonResult = 1;
     };
+
+    struct OpenPanels : public juce::ReferenceCountedObject
+    {
+        std::vector<std::unique_ptr<Panel>> panels;
+    };
+
+    static const juce::Identifier openPanelsProperty;
 
     std::vector<Button> buttons;
 };

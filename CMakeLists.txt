@@ -31,6 +31,10 @@ include(Tools/JuceKit.cmake)
 add_library(JuceKitAloneDefinitions INTERFACE)
 target_compile_definitions(JuceKitAloneDefinitions INTERFACE JUCE_GLOBAL_MODULE_SETTINGS_INCLUDED=1 JUCE_WEB_BROWSER=0 JUCE_USE_CURL=0)
 
+# JUCE hands a failed assertion to juce::Logger only with this definition, which is where the test
+# main's AssertionLog counts it. A Debug build checks assertions anyway.
+add_compile_definitions($<$<CONFIG:Debug>:JUCE_LOG_ASSERTIONS=1>)
+
 function(jucekit_alone target)
     jucekit_plugin_module(${target})
     target_link_libraries(${target} PRIVATE JuceKitAloneDefinitions)

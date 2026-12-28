@@ -8,7 +8,8 @@
 #       program needs nothing of JUCE. Otherwise its main is MAIN, a file that starts JUCE before
 #       the tests run; left out, it is JUCEKIT_TEST_MAIN, which a project has when its
 #       JuceKit.json names the module JuceKit.Core, and which also points PatchFiles at a
-#       temporary folder. Tests with the tag ALONE names run one at a time and carry the tag's
+#       temporary folder and fails the program on a failed JUCE assertion; that needs the
+#       project's Debug build to define JUCE_LOG_ASSERTIONS=1. Tests with the tag ALONE names run one at a time and carry the tag's
 #       name as their label. OPTIONS are compile options for the test files alone, not for JUCE
 #       sources the program compiles. The project adds Catch2 with jucekit_catch first.
 

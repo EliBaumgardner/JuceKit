@@ -271,3 +271,5 @@ ctest --test-dir cmake-build-debug --output-on-failure
 ```
 
 That builds two programs. `JuceKit_Tests` runs the module's tests. `JuceKit_HostPort` owns a `HostTestPort` over a processor that only keeps its state, and the test `LauncherHostPort` runs the launcher's `Launcher/tests/test_host_port.py` against it, so the port's C++ side and `run-plugin`'s Python side are tested against each other. `ctest` also runs the three source checks on `Core/` and `Tests/`. `-DJUCEKIT_JUCE=<JUCE folder>` builds against a JUCE checkout other than the submodule. GitHub runs all of it on macOS.
+
+A test program whose main is `Tests/Support/JuceTestMain.cpp` fails when JUCE reports a failed assertion, a leaked object included: the main keeps a `JuceKit::AssertionLog`, which counts the lines and ends the program with an error. JUCE hands those lines to a logger only in a program built with `JUCE_LOG_ASSERTIONS=1`, so a project sets that definition for its Debug configuration, as JuceKit's own `CMakeLists.txt` does. Without it no assertion fails a test. Leave it out of a build that compiles assertions out with `JUCE_DISABLE_ASSERTIONS`, where it would switch them back on.

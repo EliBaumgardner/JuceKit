@@ -3,6 +3,8 @@ module JuceKit.Core;
 namespace KitUI
 {
 
+const juce::Identifier Dialog::openPanelsProperty { "KitUIDialogPanels" };
+
 void Dialog::addButton(juce::String label, std::function<void()> action)
 {
     buttons.push_back({ std::move(label), std::move(action) });
@@ -15,12 +17,30 @@ void Dialog::show(juce::Component& target) const
 
     juce::Component* host = topLevel;
 
-    auto panel = std::make_unique<Panel>(*this);
+    if (scaledView != nullptr) {
+        host = &scaledView->content;
+    }
 
-    auto runChosenAction = [choices = buttons](int result) {
+    Panel& panel = openPanel(*host);
+
+    const juce::Component::SafePointer<juce::Component> safeHost(host);
+
+    const bool hostIsOnScreen = host->isShowing();
+
+    auto runChosenAction = [choices = buttons, safeHost, closedPanel = &panel](int result) {
         const int choiceCount = static_cast<int>(choices.size());
 
         const std::size_t chosenIndex = static_cast<std::size_t>(result - 1);
+
+        OpenPanels* openPanels = nullptr;
+
+        if (safeHost != nullptr) {
+            openPanels = dynamic_cast<OpenPanels*>(safeHost->getProperties()[openPanelsProperty].getObject());
+        }
+
+        if (openPanels != nullptr) {
+            std::erase_if(openPanels->panels, [closedPanel](const std::unique_ptr<Panel>& open) { return open.get() == closedPanel; });
+        }
 
         if (result <= 0 || result > choiceCount) {
             return;
@@ -33,17 +53,7 @@ void Dialog::show(juce::Component& target) const
         }
     };
 
-    if (scaledView != nullptr) {
-        host = &scaledView->content;
-    }
-
-    host->addAndMakeVisible(*panel);
-
-    panel->setBounds(host->getLocalBounds());
-
-    panel->enterModalState(true, juce::ModalCallbackFunction::create(runChosenAction), true);
-
-    panel.release();
+    panel.enterModalState(hostIsOnScreen, juce::ModalCallbackFunction::create(runChosenAction), false);
 }
 
 void Dialog::showNotice(juce::Component& target, const juce::String& title, const juce::String& message)
@@ -66,6 +76,29 @@ void Dialog::confirm(juce::Component& target, const juce::String& title, const j
     question.buttons = { action, { "Cancel", nullptr } };
 
     question.show(target);
+}
+
+Dialog::Panel& Dialog::openPanel(juce::Component& host) const
+{
+    juce::NamedValueSet& hostProperties = host.getProperties();
+
+    auto* openPanels = dynamic_cast<OpenPanels*>(hostProperties[openPanelsProperty].getObject());
+
+    if (openPanels == nullptr) {
+        openPanels = new OpenPanels();
+
+        const juce::var ownedPanels(openPanels);
+
+        hostProperties.set(openPanelsProperty, ownedPanels);
+    }
+
+    Panel& panel = *openPanels->panels.emplace_back(std::make_unique<Panel>(*this));
+
+    host.addAndMakeVisible(panel);
+
+    panel.setBounds(host.getLocalBounds());
+
+    return panel;
 }
 
 Dialog::Panel::Panel(const Dialog& dialog)

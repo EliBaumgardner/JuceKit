@@ -5,6 +5,8 @@ import std;
 
 int main(int argc, char* argv[])
 {
+    static JuceKit::AssertionLog assertionLog;
+
     juce::ScopedJuceInitialiser_GUI juceInitialiser;
 
     const JuceKit::TemporaryFolder storage;
