@@ -28,12 +28,14 @@ endfunction()
 
 run("${CMAKE_COMMAND}" -P "${tools}/Init.cmake")
 
-# A module file whose module line is misspelt is in no build, and configuring has to say so.
+# A module file whose module line is misspelt is in no build, and configuring has to say so. CMake
+# wraps a warning's text to the width of a line, so where its lines break depends on how long the
+# file's path is: any two words of the sentence may have a line break between them.
 file(WRITE "${project}/Source/Core/Stray.cppm" "export module Smoke.Cor:Stray;\n")
 execute_process(COMMAND "${CMAKE_COMMAND}" --preset debug WORKING_DIRECTORY "${project}"
         RESULT_VARIABLE result ERROR_VARIABLE warnings OUTPUT_QUIET)
 file(REMOVE "${project}/Source/Core/Stray.cppm")
-if(NOT result EQUAL 0 OR NOT warnings MATCHES "Stray\\.cppm[ \t\r\n]+is in no build")
+if(NOT result EQUAL 0 OR NOT warnings MATCHES "Stray\\.cppm[ \t\r\n]+is[ \t\r\n]+in[ \t\r\n]+no[ \t\r\n]+build")
     message(FATAL_ERROR "A module file with a misspelt module line was left out without a warning:\n${warnings}")
 endif()
 
