@@ -82,6 +82,15 @@ jobs:
           cmake --build "$RUNNER_TEMP/alone"
           ctest --test-dir "$RUNNER_TEMP/alone" --output-on-failure
 
+      # Only a Release build gives the modules link-time optimisation flags, and CMake 4.5 compiles
+      # every module again for a test program whose flags differ from theirs.
+      - name: Build JuceKit on its own in Release and run its tests
+        if: matrix.system == 'macos'
+        run: |
+          cmake -S . -B "$RUNNER_TEMP/alone-release" -G Ninja -DCMAKE_BUILD_TYPE=Release -DJUCEKIT_CATCH2="$RUNNER_TEMP/Catch2"
+          cmake --build "$RUNNER_TEMP/alone-release"
+          ctest --test-dir "$RUNNER_TEMP/alone-release" --output-on-failure
+
       - name: Set up, build and run the test project the way a user would
         shell: bash
         run: |

@@ -84,5 +84,9 @@ if(JUCEKIT_CATCH2)
     add_test(NAME LauncherHostPort
             COMMAND "${Python3_EXECUTABLE}" -B -m unittest discover -s tests -p test_host_port.py
             WORKING_DIRECTORY "${CMAKE_CURRENT_SOURCE_DIR}/Launcher")
-    set_tests_properties(LauncherHostPort PROPERTIES ENVIRONMENT "JUCEKIT_HOST_PORT_PROGRAM=$<TARGET_FILE:JuceKit_HostPort>")
+    # HostTestPort listens in a Debug build, or in any build configured with
+    # JUCEKIT_HOST_TEST_PORT_IN_RELEASE, so only there is there a port for the test to talk to.
+    set_tests_properties(LauncherHostPort PROPERTIES
+            ENVIRONMENT "JUCEKIT_HOST_PORT_PROGRAM=$<TARGET_FILE:JuceKit_HostPort>"
+            DISABLED $<NOT:$<OR:$<CONFIG:Debug>,$<BOOL:${JUCEKIT_HOST_TEST_PORT_IN_RELEASE}>>>)
 endif()

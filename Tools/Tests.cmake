@@ -12,6 +12,10 @@
 #       project's Debug build to define JUCE_LOG_ASSERTIONS=1. Tests with the tag ALONE names run one at a time and carry the tag's
 #       name as their label. OPTIONS are compile options for the test files alone, not for JUCE
 #       sources the program compiles. The project adds Catch2 with jucekit_catch first.
+#       In a project with JUCE the program takes JUCE's recommended configuration and link-time
+#       optimisation flags, the ones jucekit_plugin_module gives a module: CMake 4.5 compiles every
+#       module again for a program whose flags differ from the module's, and a Release build, the
+#       only one those optimisation flags change, then stops on the second copy.
 
 include_guard(GLOBAL)
 
@@ -47,7 +51,7 @@ function(jucekit_test target)
     set_target_properties(${target} PROPERTIES POSITION_INDEPENDENT_CODE ON)
     target_link_libraries(${target} PRIVATE ${test_LIBRARIES} ${framework})
     if(TARGET juce::juce_recommended_config_flags)
-        target_link_libraries(${target} PRIVATE juce::juce_recommended_config_flags)
+        target_link_libraries(${target} PRIVATE juce::juce_recommended_config_flags juce::juce_recommended_lto_flags)
     endif()
 
     if(test_ALONE)
